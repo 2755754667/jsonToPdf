@@ -5,6 +5,8 @@ from app.core.paths import generated_pdf_path
 from app.core.paths import stored_generated_pdf_path
 from app.db.models import Job, JobStatus, utc_now
 from app.db.session import SessionLocal
+from app.services.design_renderer import render_design_to_html
+from app.services.design_schema import DESIGN_TEMPLATE_NAME
 from app.services.experiment import split_experiment_options
 from app.services.pdf import generate_pdf
 from app.services.renderer import render_template_to_html
@@ -43,6 +45,13 @@ def _raise_for_experiment_failure(options: dict, stage: str) -> None:
         raise RuntimeError(f"实验模式强制失败：{stage}")
 
 
+def _render_job_html(template_name: str, data: dict) -> str:
+    """Render either a built-in template or a user-designed dynamic template."""
+    if template_name == DESIGN_TEMPLATE_NAME:
+        return render_design_to_html(data["design"], data.get("data", {}))
+    return render_template_to_html(template_name, data)
+
+
 @celery_app.task(name="app.workers.tasks.generate_pdf_task")
 def generate_pdf_task(job_id: str):
     """执行单个 PDF 转换任务，并根据成功或失败更新数据库状态。"""
@@ -63,7 +72,7 @@ def generate_pdf_task(job_id: str):
             template_data, experiment_options = split_experiment_options(job.input_data)
             _apply_experiment_delay(experiment_options)
             _raise_for_experiment_failure(experiment_options, "before_render")
-            html = render_template_to_html(job.template_name, template_data)
+            html = _render_job_html(job.template_name, template_data)
             output_path = generated_pdf_path(job.id)
             temp_path = _temporary_path(output_path)
             generate_pdf(html, temp_path)

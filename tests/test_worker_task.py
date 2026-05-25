@@ -6,6 +6,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.models import Base, Job, JobStatus
+from app.services.design_schema import DESIGN_TEMPLATE_NAME
 from app.workers.tasks import generate_pdf_task
 
 
@@ -52,6 +53,56 @@ def test_generate_pdf_task_marks_job_succeeded_and_writes_output(
         assert refreshed.finished_at is not None
         assert refreshed.error_message is None
         assert Path(refreshed.output_path).exists()
+
+
+def test_generate_pdf_task_renders_dynamic_design(session_factory, tmp_path, monkeypatch):
+    """Verify worker can render a user-designed template stored in job input data."""
+    design = {
+        "schema_version": "1.0",
+        "document": {
+            "title": "Dynamic",
+            "page": {
+                "size": "A4",
+                "margin": {"top": 24, "right": 24, "bottom": 24, "left": 24},
+            },
+        },
+        "sections": [
+            {
+                "id": "section-1",
+                "type": "flow",
+                "components": [
+                    {
+                        "id": "heading-1",
+                        "type": "heading",
+                        "content": {"text": "Dynamic PDF"},
+                        "style": {"level": 1},
+                    }
+                ],
+            }
+        ],
+    }
+    with session_factory() as session:
+        job = Job(template_name=DESIGN_TEMPLATE_NAME, input_data={"design": design, "data": {}})
+        session.add(job)
+        session.commit()
+    job_id = job.id
+    rendered_html = []
+
+    def fake_generate_pdf(html: str, output_path: Path):
+        rendered_html.append(html)
+        output_path.write_bytes(b"%PDF-1.4\nfake pdf\n")
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+    monkeypatch.setattr("app.workers.tasks.generate_pdf", fake_generate_pdf)
+    monkeypatch.setattr("app.workers.tasks.generated_pdf_path", lambda value: tmp_path / f"{value}.pdf")
+
+    result = generate_pdf_task(job_id)
+
+    with session_factory() as session:
+        refreshed = session.get(Job, job_id)
+        assert result == {"job_id": job_id, "status": JobStatus.succeeded.value}
+        assert refreshed.status == JobStatus.succeeded.value
+        assert "Dynamic PDF" in rendered_html[0]
 
 
 def test_generate_pdf_task_applies_experiment_delay(session_factory, tmp_path, monkeypatch):

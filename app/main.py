@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from app.api.admin import router as admin_router
+from app.api.designer import router as designer_router
 from app.api.routes import router
 
 
@@ -16,6 +17,7 @@ app = FastAPI(
 )
 app.include_router(router)
 app.include_router(admin_router)
+app.include_router(designer_router)
 
 
 @app.get(

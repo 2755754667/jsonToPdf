@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DocForge Designer</title>
+    <link rel="stylesheet" href="/designer/assets/styles.css" />
+  </head>
+  <body>
+    <div class="designer-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">DF</span>
+          <span>DocForge Designer</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="newDesign">新建</button>
+          <button type="button" id="importDesign">导入 JSON</button>
+          <button type="button" id="exportDesign">导出 JSON</button>
+          <button type="button" class="primary" id="exportPdf">导出 PDF</button>
+          <input type="file" id="fileInput" accept="application/json,.json" hidden />
+        </div>
+      </header>
+
+      <aside class="palette-panel" aria-label="组件">
+        <label class="field select-field">
+          <span>模板</span>
+          <select id="templateSelect" aria-label="模板类型"></select>
+        </label>
+        <div class="panel-title">组件</div>
+        <div class="tool-grid" id="componentPalette"></div>
+        <button type="button" class="wide-button" id="addSection">新增分区</button>
+      </aside>
+
+      <main class="canvas-panel">
+        <div class="canvas-toolbar">
+          <select id="sectionSelect" aria-label="当前分区"></select>
+          <div class="canvas-status" id="statusText">已就绪</div>
+        </div>
+        <div class="page-scroll">
+          <article class="page-preview" id="pagePreview" aria-label="设计画布"></article>
+        </div>
+      </main>
+
+      <aside class="inspector-panel" aria-label="属性">
+        <div class="panel-title">属性</div>
+        <label class="field">
+          <span>内容</span>
+          <textarea id="contentEditor" spellcheck="false"></textarea>
+        </label>
+        <label class="field">
+          <span>样式</span>
+          <textarea id="styleEditor" spellcheck="false"></textarea>
+        </label>
+        <label class="field">
+          <span>绑定</span>
+          <textarea id="bindingEditor" spellcheck="false"></textarea>
+        </label>
+        <div class="inspector-actions">
+          <button type="button" class="primary" id="applyEdits">应用</button>
+          <button type="button" id="duplicateComponent">复制</button>
+          <button type="button" class="danger" id="deleteComponent">删除</button>
+        </div>
+      </aside>
+    </div>
+
+    <script src="/designer/assets/catalog.js" defer></script>
+    <script src="/designer/assets/components.js" defer></script>
+    <script src="/designer/assets/app.js" defer></script>
+  </body>
+</html>

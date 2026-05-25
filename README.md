@@ -251,6 +251,52 @@ Invoke-RestMethod http://127.0.0.1:8000/jobs/<job_id>
 Invoke-WebRequest http://127.0.0.1:8000/jobs/<job_id>/download -OutFile result.pdf
 ```
 
+## v0.9 用户设计模板功能
+
+启动 API 后可以打开可视化设计器：
+
+```text
+http://127.0.0.1:8000/designer
+```
+
+设计器支持添加组件、选择组件、拖动排序、编辑组件 JSON 属性、导入/导出设计 JSON，并可直接提交 PDF 生成任务。设计 JSON 使用 `schema_version=1.0`，导出 PDF 时服务端会把任务保存为特殊模板名 `__design__`，worker 再按设计 JSON 动态渲染 HTML。
+
+设计器左侧按模板类型展示组件：
+
+```text
+公共组件：标题、正文、图片、表格、列表、标签、时间线、签名
+简历组件：个人信息、工作经历、教育背景、项目经历
+业务文档组件：封面、实施流程、实施计划、报价表
+```
+
+设计 JSON 可选 `template_type` 字段，当前支持 `business_document`、`resume`、`portfolio`。导入旧设计时如果没有该字段，会按业务文档处理。
+
+相关接口：
+
+```text
+POST /designer/validate  校验设计 JSON
+POST /designer/jobs      用设计 JSON 创建异步 PDF 任务
+```
+
+`/designer/jobs` 请求体结构：
+
+```json
+{
+  "design": {
+    "schema_version": "1.0",
+    "document": {
+      "title": "业务文档",
+      "page": {
+        "size": "A4",
+        "margin": { "top": 24, "right": 24, "bottom": 24, "left": 24 }
+      }
+    },
+    "sections": []
+  },
+  "data": {}
+}
+```
+
 ## 内置复杂模板
 
 当前内置模板通过 `template_name` 选择，模板文件位于 `templates/`，可直接把 `sample_json/` 下的请求体提交到 `/jobs`：
