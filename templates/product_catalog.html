@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>{{ catalog.title | default("Product Catalog") }}</title>
+  <style>
+    @page { size: A4; margin: 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: #1f2937;
+      font-family: "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Zen Hei", "Microsoft YaHei", "PingFang SC", "SimSun", Arial, sans-serif;
+      font-size: 12px;
+      line-height: 1.48;
+    }
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: end;
+      padding-bottom: 14px;
+      border-bottom: 3px solid #0f766e;
+    }
+    h1 { margin: 0; color: #0f3f3a; font-size: 28px; letter-spacing: 0; }
+    .meta { color: #64748b; text-align: right; }
+    .summary {
+      margin: 16px 0;
+      padding: 12px 14px;
+      background: #ecfdf5;
+      border-left: 4px solid #0f766e;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .product {
+      border: 1px solid #d4dee7;
+      break-inside: avoid;
+      background: #ffffff;
+    }
+    .product-head {
+      padding: 10px 12px;
+      color: #ffffff;
+      background: #164e45;
+    }
+    .product-head h2 { margin: 0; font-size: 15px; }
+    .sku { color: #bdf2e5; font-size: 11px; }
+    .product-body { padding: 10px 12px; }
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 8px 0;
+      padding: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+    .price { font-size: 16px; font-weight: 800; color: #0f766e; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .tag {
+      display: inline-block;
+      padding: 2px 6px;
+      color: #0f3f3a;
+      background: #dff8ee;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    table {
+      width: 100%;
+      margin-top: 8px;
+      border-collapse: collapse;
+    }
+    td {
+      border-top: 1px solid #e5e7eb;
+      padding: 5px 0;
+      vertical-align: top;
+    }
+    td:first-child { width: 34%; color: #64748b; }
+    .footer-note {
+      margin-top: 18px;
+      padding-top: 10px;
+      color: #64748b;
+      border-top: 1px solid #d4dee7;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>{{ catalog.title | default("商品目录") }}</h1>
+      <p>{{ catalog.subtitle | default("") }}</p>
+    </div>
+    <div class="meta">
+      {{ catalog.version | default("") }}<br>
+      {{ catalog.effective_date | default("") }}
+    </div>
+  </header>
+
+  <section class="summary">
+    {{ catalog.summary | default("") }}
+  </section>
+
+  <main class="grid">
+    {% for product in products | default([]) %}
+    <article class="product">
+      <div class="product-head">
+        <h2>{{ product.name }}</h2>
+        <div class="sku">SKU：{{ product.sku }} · {{ product.category }}</div>
+      </div>
+      <div class="product-body">
+        <p>{{ product.description }}</p>
+        <div class="price-row">
+          <span>{{ product.unit | default("套") }}</span>
+          <span class="price">{{ product.price }}</span>
+        </div>
+        <table>
+          <tbody>
+            {% for spec in product.specs | default([]) %}
+            <tr><td>{{ spec.name }}</td><td>{{ spec.value }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div class="tags">
+          {% for tag in product.tags | default([]) %}
+          <span class="tag">{{ tag }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </main>
+
+  <p class="footer-note">{{ catalog.footer_note | default("") }}</p>
+</body>
+</html>

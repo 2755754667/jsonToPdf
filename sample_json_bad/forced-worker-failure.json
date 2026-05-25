@@ -1,0 +1,14 @@
+{
+  "template_name": "resume",
+  "options": {
+    "delay_seconds": 1,
+    "fail_mode": "before_render"
+  },
+  "data": {
+    "profile": {
+      "name": "强制失败候选人",
+      "role": "失败路径测试"
+    },
+    "summary": "这个请求能成功创建任务，但 worker 会在渲染前强制失败，用于观察 failed 状态。"
+  }
+}

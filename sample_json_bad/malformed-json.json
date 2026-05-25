@@ -1,0 +1,5 @@
+{
+  "template_name": "resume",
+  "data": {
+    "message": "这个文件故意少了右花括号，用于测试客户端或脚本处理 JSON 解析错误。"
+  

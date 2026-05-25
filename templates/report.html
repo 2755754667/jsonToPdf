@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title | default("Report") }}</title>
+  <style>
+    body { font-family: "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Zen Hei", "Microsoft YaHei", "PingFang SC", "SimSun", Arial, sans-serif; margin: 32px; color: #111827; }
+    h1 { color: #1d4ed8; }
+    .summary { padding: 16px; border-left: 4px solid #1d4ed8; background: #eff6ff; }
+  </style>
+</head>
+<body>
+  <h1>{{ title | default("Report") }}</h1>
+  <section class="summary">{{ summary | default("") }}</section>
+</body>
+</html>

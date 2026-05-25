@@ -1,0 +1,75 @@
+{
+  "template_name": "product_catalog",
+  "data": {
+    "catalog": {
+      "title": "工业传感器产品目录",
+      "subtitle": "面向智能制造产线的数据采集与设备监测套件",
+      "version": "2026 Q2",
+      "effective_date": "生效日期：2026-06-01",
+      "summary": "本目录适用于设备巡检、产线数据采集、能耗监控和预测性维护场景。价格为样例数据，可根据采购数量、交付周期和质保等级调整。",
+      "footer_note": "说明：所有产品均支持 Modbus TCP 与 MQTT 网关接入，批量采购可提供私有化部署和现场调试服务。"
+    },
+    "products": [
+      {
+        "name": "温湿度复合传感器 TH-210",
+        "sku": "SEN-TH-210",
+        "category": "环境监测",
+        "description": "适用于仓储、机房和生产车间的温湿度连续采集，可外接声光告警器。",
+        "unit": "台",
+        "price": "¥680",
+        "specs": [
+          {"name": "测量范围", "value": "-20°C 至 80°C / 0% 至 100% RH"},
+          {"name": "精度", "value": "±0.3°C / ±2% RH"},
+          {"name": "通信", "value": "RS485、Modbus RTU"},
+          {"name": "供电", "value": "DC 12V-24V"}
+        ],
+        "tags": ["低功耗", "壁挂安装", "告警联动"]
+      },
+      {
+        "name": "振动监测节点 VM-500",
+        "sku": "SEN-VM-500",
+        "category": "设备健康",
+        "description": "用于电机、泵机和风机的振动趋势采集，支持边缘侧 RMS 与峰值计算。",
+        "unit": "套",
+        "price": "¥1,980",
+        "specs": [
+          {"name": "采样频率", "value": "最高 6.4kHz"},
+          {"name": "量程", "value": "±16g"},
+          {"name": "防护等级", "value": "IP67"},
+          {"name": "安装方式", "value": "磁吸 / 螺栓固定"}
+        ],
+        "tags": ["预测性维护", "边缘计算", "IP67"]
+      },
+      {
+        "name": "电能采集模块 PM-340",
+        "sku": "SEN-PM-340",
+        "category": "能耗管理",
+        "description": "采集三相电流、电压、功率因数和累计电能，适合配电柜改造。",
+        "unit": "台",
+        "price": "¥1,260",
+        "specs": [
+          {"name": "回路", "value": "三相四线"},
+          {"name": "精度等级", "value": "0.5S"},
+          {"name": "通信", "value": "Modbus TCP / RTU"},
+          {"name": "显示", "value": "本地 LCD + 远程看板"}
+        ],
+        "tags": ["三相电", "能耗报表", "导轨安装"]
+      },
+      {
+        "name": "工业边缘网关 EG-900",
+        "sku": "GW-EG-900",
+        "category": "边缘网关",
+        "description": "汇聚产线传感器数据并转发至私有云或本地平台，支持断点续传。",
+        "unit": "台",
+        "price": "¥4,800",
+        "specs": [
+          {"name": "接口", "value": "4 路 RS485、2 路 LAN、1 路 4G"},
+          {"name": "协议", "value": "MQTT、HTTP、OPC UA"},
+          {"name": "存储", "value": "32GB eMMC"},
+          {"name": "工作温度", "value": "-30°C 至 70°C"}
+        ],
+        "tags": ["协议转换", "断点续传", "远程运维"]
+      }
+    ]
+  }
+}

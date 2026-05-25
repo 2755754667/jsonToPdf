@@ -1,0 +1,108 @@
+services:
+  api:
+    build:
+      context: .
+    environment:
+      APP_NAME: DocForge
+      TZ: Asia/Shanghai
+      DATABASE_URL: postgresql+psycopg://docforge:docforge@postgres:5432/docforge
+      REDIS_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      TEMPLATES_DIR: templates
+      GENERATED_DIR: storage/generated
+    command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/app/app
+      - ./alembic:/app/alembic
+      - ./templates:/app/templates
+      - ./alembic.ini:/app/alembic.ini
+      - ./storage/generated:/app/storage/generated
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+    environment:
+      APP_NAME: DocForge
+      TZ: Asia/Shanghai
+      DATABASE_URL: postgresql+psycopg://docforge:docforge@postgres:5432/docforge
+      REDIS_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      TEMPLATES_DIR: templates
+      GENERATED_DIR: storage/generated
+    command: >
+      celery -A app.workers.celery_app:celery_app worker
+      --loglevel=info
+      --pool=prefork
+      --concurrency=${WORKER_CONCURRENCY:-1}
+      --prefetch-multiplier=1
+      --hostname=worker@%h
+    volumes:
+      - ./app:/app/app
+      - ./alembic:/app/alembic
+      - ./templates:/app/templates
+      - ./alembic.ini:/app/alembic.ini
+      - ./storage/generated:/app/storage/generated
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  flower:
+    build:
+      context: .
+    environment:
+      APP_NAME: DocForge
+      TZ: Asia/Shanghai
+      DATABASE_URL: postgresql+psycopg://docforge:docforge@postgres:5432/docforge
+      REDIS_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      TEMPLATES_DIR: templates
+      GENERATED_DIR: storage/generated
+    command: celery -A app.workers.celery_app:celery_app flower --port=5555
+    ports:
+      - "5555:5555"
+    volumes:
+      - ./app:/app/app
+      - ./alembic:/app/alembic
+      - ./templates:/app/templates
+      - ./alembic.ini:/app/alembic.ini
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: docforge
+      POSTGRES_USER: docforge
+      POSTGRES_PASSWORD: docforge
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docforge -d docforge"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:

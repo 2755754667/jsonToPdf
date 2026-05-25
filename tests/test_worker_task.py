@@ -1,0 +1,178 @@
+from pathlib import Path
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.db.models import Base, Job, JobStatus
+from app.workers.tasks import generate_pdf_task
+
+
+@pytest.fixture()
+def session_factory():
+    """创建内存 SQLite sessionmaker，用于 worker 任务测试。"""
+    engine = create_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    Base.metadata.create_all(bind=engine)
+    return TestingSessionLocal
+
+
+def test_generate_pdf_task_marks_job_succeeded_and_writes_output(
+    session_factory,
+    tmp_path,
+    monkeypatch,
+):
+    """验证 worker 成功生成 PDF 后会写入输出路径并标记任务成功。"""
+    with session_factory() as session:
+        job = Job(template_name="invoice", input_data={"customer": "Alice"})
+        session.add(job)
+        session.commit()
+    job_id = job.id
+
+    def fake_generate_pdf(html: str, output_path: Path):
+        """模拟 PDF 生成逻辑，直接写入一个最小 PDF 文件。"""
+        output_path.write_bytes(b"%PDF-1.4\nfake pdf\n")
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+    monkeypatch.setattr("app.workers.tasks.generate_pdf", fake_generate_pdf)
+    monkeypatch.setattr("app.workers.tasks.generated_pdf_path", lambda value: tmp_path / f"{value}.pdf")
+
+    result = generate_pdf_task(job_id)
+
+    with session_factory() as session:
+        refreshed = session.get(Job, job_id)
+        assert result == {"job_id": job_id, "status": JobStatus.succeeded.value}
+        assert refreshed.status == JobStatus.succeeded.value
+        assert refreshed.started_at is not None
+        assert refreshed.finished_at is not None
+        assert refreshed.error_message is None
+        assert Path(refreshed.output_path).exists()
+
+
+def test_generate_pdf_task_applies_experiment_delay(session_factory, tmp_path, monkeypatch):
+    """验证压测实验模式会在 worker 生成 PDF 前施加可控延迟。"""
+    with session_factory() as session:
+        job = Job(
+            template_name="invoice",
+            input_data={
+                "customer": "Alice",
+                "__experiment_options": {"delay_seconds": 3, "fail_mode": "none"},
+            },
+        )
+        session.add(job)
+        session.commit()
+    job_id = job.id
+    sleep_calls = []
+
+    def fake_generate_pdf(html: str, output_path: Path):
+        """模拟 PDF 生成逻辑，直接写入一个最小 PDF 文件。"""
+        output_path.write_bytes(b"%PDF-1.4\nfake pdf\n")
+
+    def fake_sleep(seconds: float):
+        """记录实验延迟秒数，避免测试真的等待。"""
+        sleep_calls.append(seconds)
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+    monkeypatch.setattr("app.workers.tasks.generate_pdf", fake_generate_pdf)
+    monkeypatch.setattr("app.workers.tasks.generated_pdf_path", lambda value: tmp_path / f"{value}.pdf")
+    monkeypatch.setattr("app.workers.tasks.sleep", fake_sleep)
+
+    result = generate_pdf_task(job_id)
+
+    with session_factory() as session:
+        refreshed = session.get(Job, job_id)
+        assert result == {"job_id": job_id, "status": JobStatus.succeeded.value}
+        assert sleep_calls == [3]
+        assert refreshed.status == JobStatus.succeeded.value
+
+
+def test_generate_pdf_task_supports_forced_experiment_failure(session_factory, monkeypatch):
+    """验证压测实验模式可以强制任务失败，用于观察失败状态和错误信息。"""
+    with session_factory() as session:
+        job = Job(
+            template_name="invoice",
+            input_data={
+                "customer": "Alice",
+                "__experiment_options": {"delay_seconds": 0, "fail_mode": "before_render"},
+            },
+        )
+        session.add(job)
+        session.commit()
+    job_id = job.id
+    called = False
+
+    def fake_generate_pdf(html: str, output_path: Path):
+        """记录 PDF 生成函数是否被调用，用于确认失败发生在渲染前。"""
+        nonlocal called
+        called = True
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+    monkeypatch.setattr("app.workers.tasks.generate_pdf", fake_generate_pdf)
+
+    with pytest.raises(RuntimeError, match="实验模式强制失败"):
+        generate_pdf_task(job_id)
+
+    with session_factory() as session:
+        refreshed = session.get(Job, job_id)
+        assert refreshed.status == JobStatus.failed.value
+        assert "实验模式强制失败" in refreshed.error_message
+        assert refreshed.finished_at is not None
+        assert called is False
+
+
+def test_generate_pdf_task_records_failure(session_factory, monkeypatch):
+    """验证 PDF 生成异常时 worker 会记录 failed 状态和错误信息。"""
+    with session_factory() as session:
+        job = Job(template_name="invoice", input_data={"customer": "Alice"})
+        session.add(job)
+        session.commit()
+    job_id = job.id
+
+    def broken_generate_pdf(html: str, output_path: Path):
+        """模拟浏览器崩溃导致的 PDF 生成失败。"""
+        raise RuntimeError("browser crashed")
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+    monkeypatch.setattr("app.workers.tasks.generate_pdf", broken_generate_pdf)
+
+    with pytest.raises(RuntimeError, match="browser crashed"):
+        generate_pdf_task(job_id)
+
+    with session_factory() as session:
+        refreshed = session.get(Job, job_id)
+        assert refreshed.status == JobStatus.failed.value
+        assert "browser crashed" in refreshed.error_message
+        assert refreshed.finished_at is not None
+
+
+def test_generate_pdf_task_skips_non_queued_job(session_factory, monkeypatch):
+    """验证非 queued 状态的任务不会被 worker 重复执行。"""
+    with session_factory() as session:
+        job = Job(
+            template_name="invoice",
+            input_data={"customer": "Alice"},
+            status=JobStatus.running.value,
+        )
+        session.add(job)
+        session.commit()
+        job_id = job.id
+
+    called = False
+
+    def fake_generate_pdf(html: str, output_path: Path):
+        """记录 PDF 生成函数是否被调用，用于断言跳过逻辑。"""
+        nonlocal called
+        called = True
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+    monkeypatch.setattr("app.workers.tasks.generate_pdf", fake_generate_pdf)
+
+    result = generate_pdf_task(job_id)
+
+    assert result == {"job_id": job_id, "status": JobStatus.running.value, "skipped": True}
+    assert called is False

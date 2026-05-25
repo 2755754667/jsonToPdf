@@ -1,0 +1,97 @@
+{
+  "template_name": "proposal",
+  "data": {
+    "proposal_id": "DF-PROP-2026-0521",
+    "title": "企业级 JSON 转 PDF 平台实施方案",
+    "executive_summary": "本方案面向需要批量生成简历、合同、报表、商品目录和发票 PDF 的业务团队，提供一个可扩展、可观察、可批量清理的异步转换平台。",
+    "vendor": {
+      "name": "DocForge 技术服务组",
+      "contact": "solution@example.com / 400-800-2026"
+    },
+    "client": {
+      "name": "星河云制造有限公司",
+      "contact": "信息化部 张经理"
+    },
+    "objectives": [
+      {
+        "title": "提升生成稳定性",
+        "description": "将 PDF 生成从同步接口中剥离，避免大文件或复杂页面阻塞 API。"
+      },
+      {
+        "title": "支持批量任务",
+        "description": "通过 Redis 与 Celery 管理队列，支持多 worker 横向扩展和并发控制。"
+      },
+      {
+        "title": "降低运维成本",
+        "description": "通过管理页查看任务、删除历史 PDF，并保留数据库审计记录。"
+      }
+    ],
+    "scope": {
+      "included": [
+        "FastAPI 任务创建、查询、下载和管理接口",
+        "PostgreSQL 任务状态表与 Alembic 迁移",
+        "Redis + Celery worker 异步转换链路",
+        "Jinja2 模板白名单与 Playwright PDF 渲染",
+        "Docker Compose 本地部署和 Flower 队列观察"
+      ],
+      "excluded": [
+        "企业统一登录与权限系统对接",
+        "对象存储、CDN 与跨区域容灾",
+        "复杂可视化模板编辑器"
+      ]
+    },
+    "timeline": [
+      {
+        "name": "需求确认与模板梳理",
+        "duration": "3 个工作日",
+        "deliverables": ["字段字典", "模板清单", "验收样例"],
+        "acceptance": "每个模板都有可渲染 JSON 样例，字段含义明确。"
+      },
+      {
+        "name": "核心链路部署",
+        "duration": "5 个工作日",
+        "deliverables": ["API 服务", "worker 服务", "数据库迁移", "Docker Compose"],
+        "acceptance": "批量提交 100 个任务后，任务状态可查询且 PDF 可下载。"
+      },
+      {
+        "name": "管理与观察",
+        "duration": "3 个工作日",
+        "deliverables": ["任务管理页", "清理接口", "Flower 观察说明"],
+        "acceptance": "可按状态筛选任务，并预览或执行批量文件删除。"
+      },
+      {
+        "name": "压测与交付",
+        "duration": "4 个工作日",
+        "deliverables": ["压测记录", "部署手册", "故障处理清单"],
+        "acceptance": "并发 worker 场景下无重复处理和明显任务丢失。"
+      }
+    ],
+    "pricing": {
+      "items": [
+        {"name": "基础平台实施", "description": "任务 API、数据库模型、worker 链路和 PDF 渲染服务", "amount": "¥68,000"},
+        {"name": "模板开发", "description": "5 套业务模板，每套包含 HTML/CSS 与样例 JSON", "amount": "¥25,000"},
+        {"name": "部署与培训", "description": "Docker Compose 环境、操作手册和 2 次远程培训", "amount": "¥12,000"}
+      ],
+      "total": "¥105,000"
+    },
+    "risks": [
+      {
+        "name": "模板字段频繁变化",
+        "mitigation": "建立字段字典，新增字段先进入样例 JSON，再迭代模板。"
+      },
+      {
+        "name": "生成文件增长过快",
+        "mitigation": "启用管理页清理与定期 cleanup-files 任务，后续可接对象存储生命周期。"
+      },
+      {
+        "name": "复杂模板渲染耗时较长",
+        "mitigation": "通过 worker 数量、concurrency 和 prefetch 参数控制吞吐与公平性。"
+      }
+    ],
+    "payment_terms": [
+      "合同签署后支付 40%",
+      "核心链路验收后支付 40%",
+      "压测与交付完成后支付 20%"
+    ]
+  }
+}

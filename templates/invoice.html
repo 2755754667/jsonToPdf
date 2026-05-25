@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Invoice</title>
+  <style>
+    body { font-family: "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Zen Hei", "Microsoft YaHei", "PingFang SC", "SimSun", Arial, sans-serif; margin: 32px; color: #1f2937; }
+    h1 { color: #0f766e; }
+    table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+    th, td { border-bottom: 1px solid #d1d5db; padding: 8px; text-align: left; }
+    .total { margin-top: 24px; font-size: 18px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Invoice</h1>
+  <p>Customer: {{ customer }}</p>
+  <table>
+    <thead>
+      <tr><th>Item</th><th>Price</th></tr>
+    </thead>
+    <tbody>
+      {% for item in items | default([]) %}
+      <tr><td>{{ item.name }}</td><td>{{ item.price }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="total">Total: {{ total | default("") }}</p>
+</body>
+</html>

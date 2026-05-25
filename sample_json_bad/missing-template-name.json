@@ -1,0 +1,5 @@
+{
+  "data": {
+    "message": "这个请求缺少 template_name，用于测试 422 参数校验失败。"
+  }
+}

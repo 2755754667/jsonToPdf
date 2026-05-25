@@ -1,0 +1,29 @@
+from fastapi import FastAPI
+
+from app.api.admin import router as admin_router
+from app.api.routes import router
+
+
+app = FastAPI(
+    title="DocForge JSON to PDF",
+    summary="异步 JSON 转 PDF 任务平台",
+    description=(
+        "DocForge 提供适合 Agent tool calling 的异步 PDF 转换 API。"
+        "典型调用顺序是：创建任务、轮询任务状态、下载 PDF，并按需清理生成文件。"
+        "内置模板包括 invoice、report、resume、proposal 和 product_catalog。"
+    ),
+    version="0.2.0",
+)
+app.include_router(router)
+app.include_router(admin_router)
+
+
+@app.get(
+    "/health",
+    tags=["system"],
+    summary="检查 API 健康状态",
+    description="Agent 或部署脚本可调用该接口确认 FastAPI 服务是否正在运行。",
+)
+def health_check():
+    """返回 API 健康状态，用于确认 FastAPI 服务是否可用。"""
+    return {"status": "ok"}

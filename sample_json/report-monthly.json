@@ -1,0 +1,7 @@
+{
+  "template_name": "report",
+  "data": {
+    "title": "Monthly Conversion Report",
+    "summary": "DocForge asynchronous conversion jobs are healthy."
+  }
+}

@@ -1,0 +1,1296 @@
+{
+  "template_name": "resume",
+  "options": {
+    "delay_seconds": 5,
+    "fail_mode": "none"
+  },
+  "data": {
+    "profile": {
+      "name": "压测候选人",
+      "role": "异步任务平台性能测试工程师",
+      "headline": "该简历包含大量重复项目，用于观察 PDF 多页排版和任务耗时。"
+    },
+    "contacts": [
+      {
+        "label": "邮箱",
+        "value": "loadtest@example.com"
+      },
+      {
+        "label": "城市",
+        "value": "上海"
+      }
+    ],
+    "summary": "这是一份为压测准备的超长简历，内容重复，用于制造稳定的 PDF 渲染负载。",
+    "metrics": [
+      {
+        "label": "重复项目数",
+        "value": "120"
+      },
+      {
+        "label": "实验延迟",
+        "value": "5 秒"
+      },
+      {
+        "label": "模板",
+        "value": "resume"
+      }
+    ],
+    "skill_groups": [
+      {
+        "name": "压测技能",
+        "skills": [
+          "Celery",
+          "Redis",
+          "Playwright",
+          "PostgreSQL",
+          "Docker"
+        ]
+      },
+      {
+        "name": "观察指标",
+        "skills": [
+          "队列长度",
+          "Runtime",
+          "Started",
+          "Succeeded",
+          "Failed"
+        ]
+      }
+    ],
+    "experience": [
+      {
+        "company": "DocForge 压测实验室",
+        "role": "性能测试工程师",
+        "location": "本地 Docker 环境",
+        "period": "2026.05 - 至今",
+        "highlights": [
+          "通过大量重复 JSON 数据制造稳定 PDF 渲染负载。",
+          "对比不同 worker 数量和 concurrency 下的任务完成时间。",
+          "观察失败任务、清理任务和下载接口的状态变化。"
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "name": "异步任务平台压测项目 001",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 002",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 003",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 004",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 005",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 006",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 007",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 008",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 009",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 010",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 011",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 012",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 013",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 014",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 015",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 016",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 017",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 018",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 019",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 020",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 021",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 022",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 023",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 024",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 025",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 026",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 027",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 028",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 029",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 030",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 031",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 032",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 033",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 034",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 035",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 036",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 037",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 038",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 039",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 040",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 041",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 042",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 043",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 044",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 045",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 046",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 047",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 048",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 049",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 050",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 051",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 052",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 053",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 054",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 055",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 056",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 057",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 058",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 059",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 060",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 061",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 062",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 063",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 064",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 065",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 066",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 067",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 068",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 069",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 070",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 071",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 072",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 073",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 074",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 075",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 076",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 077",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 078",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 079",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 080",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 081",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 082",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 083",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 084",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 085",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 086",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 087",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 088",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 089",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 090",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 091",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 092",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 093",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 094",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 095",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 096",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 097",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 098",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 099",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 100",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 101",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 102",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 103",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 104",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 105",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 106",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 107",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 108",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 109",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 110",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 111",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 112",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 113",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 114",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 115",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 116",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 117",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 118",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 119",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      },
+      {
+        "name": "异步任务平台压测项目 120",
+        "period": "2025.01 - 2026.05",
+        "description": "围绕任务队列、PDF 渲染、文件清理和并发观察构建的重复项目经历。",
+        "results": [
+          "设计任务状态流转，覆盖 queued、running、succeeded 和 failed。",
+          "使用 Redis 与 Celery 观察 worker 并发、队列堆积和任务耗时。",
+          "通过可控延迟和强制失败模拟慢任务、失败任务和重试策略。"
+        ]
+      }
+    ],
+    "education": [
+      {
+        "school": "DocForge 实验大学",
+        "degree": "本科",
+        "major": "异步任务观察",
+        "period": "2022 - 2026"
+      }
+    ],
+    "languages": [
+      {
+        "name": "中文",
+        "level": "母语"
+      }
+    ],
+    "certifications": [
+      {
+        "name": "队列压测观察员",
+        "year": "2026"
+      }
+    ]
+  }
+}

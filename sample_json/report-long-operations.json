@@ -1,0 +1,7 @@
+{
+  "template_name": "report",
+  "data": {
+    "title": "Long Running Operations Summary",
+    "summary": "This synthetic report is intentionally verbose so that PDF rendering has more text to paginate and paint. The scenario describes a month of asynchronous conversion activity across finance, operations, compliance, procurement, and support teams. During the first week, teams submitted invoice exports with many line items, including services, adjustments, tax calculations, and supporting notes. During the second week, the platform processed recurring operational reports and validated that queued jobs moved to running and then to succeeded without blocking HTTP request threads. During the third week, the team reviewed failure handling by forcing template validation errors, browser rendering errors, and missing output file scenarios. During the fourth week, the platform was exercised with multiple batches of requests to observe Redis queue behavior, PostgreSQL job status updates, and generated file counts. This sample is useful for manual testing because it is larger than a trivial hello world payload while still being small enough to inspect and rerun locally. It should be submitted together with other sample_json files when checking that the worker consumes tasks one by one and that the API can keep accepting jobs while background conversion is still in progress."
+  }
+}

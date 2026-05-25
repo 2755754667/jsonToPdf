@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>{{ profile.name | default("Resume") }}</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: #172033;
+      font-family: "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Zen Hei", "Microsoft YaHei", "PingFang SC", "SimSun", Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.55;
+      background: #ffffff;
+    }
+    .resume {
+      display: grid;
+      grid-template-columns: 31% 1fr;
+      gap: 22px;
+      min-height: 100vh;
+    }
+    aside {
+      padding: 22px 18px;
+      color: #f7fbff;
+      background: #17324d;
+    }
+    main { padding: 2px 0; }
+    h1, h2, h3, p { margin: 0; }
+    h1 {
+      font-size: 30px;
+      line-height: 1.1;
+      letter-spacing: 0;
+      color: #ffffff;
+    }
+    .role {
+      margin-top: 8px;
+      color: #b8d7f0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .headline {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      color: #dceaf6;
+    }
+    .side-section { margin-top: 22px; }
+    .side-title {
+      margin-bottom: 9px;
+      color: #ffffff;
+      font-size: 12px;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+      padding-bottom: 5px;
+    }
+    .contact-list, .plain-list { list-style: none; margin: 0; padding: 0; }
+    .contact-list li, .plain-list li { margin-bottom: 7px; }
+    .skill-group { margin-bottom: 12px; }
+    .skill-group strong { display: block; color: #ffffff; margin-bottom: 4px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      display: inline-block;
+      padding: 3px 7px;
+      color: #eaf6ff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    .section {
+      margin-bottom: 18px;
+      break-inside: avoid;
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      color: #17324d;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .section-title::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: #ccd6e0;
+    }
+    .summary-box {
+      padding: 12px 14px;
+      color: #1e293b;
+      background: #eef5fb;
+      border-left: 4px solid #2563eb;
+    }
+    .item {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e5e7eb;
+      break-inside: avoid;
+    }
+    .item:last-child { border-bottom: 0; }
+    .item-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 4px;
+    }
+    .item-title { font-size: 15px; font-weight: 800; color: #0f172a; }
+    .item-meta { color: #64748b; text-align: right; white-space: nowrap; }
+    .subtle { color: #64748b; }
+    .bullets { margin: 7px 0 0 18px; padding: 0; }
+    .bullets li { margin-bottom: 4px; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .metric {
+      padding: 8px;
+      border: 1px solid #dbe4ef;
+      background: #fbfdff;
+    }
+    .metric strong { display: block; color: #0f172a; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div class="resume">
+    <aside>
+      <header>
+        <h1>{{ profile.name | default("未命名候选人") }}</h1>
+        <p class="role">{{ profile.role | default("职位") }}</p>
+        <p class="headline">{{ profile.headline | default("") }}</p>
+      </header>
+
+      <section class="side-section">
+        <h2 class="side-title">联系方式</h2>
+        <ul class="contact-list">
+          {% for contact in contacts | default([]) %}
+          <li>{{ contact.label }}：{{ contact.value }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="side-section">
+        <h2 class="side-title">技能栈</h2>
+        {% for group in skill_groups | default([]) %}
+        <div class="skill-group">
+          <strong>{{ group.name }}</strong>
+          <div class="chips">
+            {% for skill in group.skills | default([]) %}
+            <span class="chip">{{ skill }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </section>
+
+      <section class="side-section">
+        <h2 class="side-title">语言 / 证书</h2>
+        <ul class="plain-list">
+          {% for item in languages | default([]) %}
+          <li>{{ item.name }}：{{ item.level }}</li>
+          {% endfor %}
+          {% for cert in certifications | default([]) %}
+          <li>{{ cert.name }}{% if cert.year %}（{{ cert.year }}）{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </aside>
+
+    <main>
+      <section class="section">
+        <h2 class="section-title">职业摘要</h2>
+        <div class="summary-box">{{ summary | default("") }}</div>
+        {% if metrics %}
+        <div class="metrics">
+          {% for metric in metrics %}
+          <div class="metric">
+            <strong>{{ metric.value }}</strong>
+            <span>{{ metric.label }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">工作经历</h2>
+        {% for job in experience | default([]) %}
+        <article class="item">
+          <div class="item-head">
+            <div>
+              <h3 class="item-title">{{ job.role }} · {{ job.company }}</h3>
+              <p class="subtle">{{ job.location | default("") }}</p>
+            </div>
+            <p class="item-meta">{{ job.period }}</p>
+          </div>
+          <ul class="bullets">
+            {% for line in job.highlights | default([]) %}
+            <li>{{ line }}</li>
+            {% endfor %}
+          </ul>
+        </article>
+        {% endfor %}
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">项目经验</h2>
+        {% for project in projects | default([]) %}
+        <article class="item">
+          <div class="item-head">
+            <h3 class="item-title">{{ project.name }}</h3>
+            <p class="item-meta">{{ project.period | default("") }}</p>
+          </div>
+          <p>{{ project.description }}</p>
+          <ul class="bullets">
+            {% for line in project.results | default([]) %}
+            <li>{{ line }}</li>
+            {% endfor %}
+          </ul>
+        </article>
+        {% endfor %}
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">教育背景</h2>
+        {% for school in education | default([]) %}
+        <article class="item">
+          <div class="item-head">
+            <div>
+              <h3 class="item-title">{{ school.school }}</h3>
+              <p>{{ school.degree }} · {{ school.major }}</p>
+            </div>
+            <p class="item-meta">{{ school.period }}</p>
+          </div>
+        </article>
+        {% endfor %}
+      </section>
+    </main>
+  </div>
+</body>
+</html>

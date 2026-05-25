@@ -1,0 +1,6 @@
+{
+  "template_name": "not_exists",
+  "data": {
+    "message": "这个请求用于测试 API 返回 400 模板不存在。"
+  }
+}

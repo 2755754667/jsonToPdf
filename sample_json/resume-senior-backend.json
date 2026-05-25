@@ -1,0 +1,85 @@
+{
+  "template_name": "resume",
+  "data": {
+    "profile": {
+      "name": "林启航",
+      "role": "高级后端工程师 / 异步任务平台方向",
+      "headline": "8 年后端研发经验，长期负责高并发 API、任务队列、报表生成和基础设施稳定性建设。"
+    },
+    "contacts": [
+      {"label": "手机", "value": "138-0000-1024"},
+      {"label": "邮箱", "value": "qihang.lin@example.com"},
+      {"label": "城市", "value": "上海"},
+      {"label": "GitHub", "value": "github.com/qihang-lin"}
+    ],
+    "summary": "擅长将复杂业务流程拆解成可观察、可重试、可扩展的异步任务链路。熟悉 FastAPI、PostgreSQL、Redis、Celery、Docker、Kubernetes 与 Playwright 自动化渲染，能够独立完成从需求澄清、架构设计、性能压测到生产运维的闭环。",
+    "metrics": [
+      {"label": "后端研发经验", "value": "8 年"},
+      {"label": "峰值任务吞吐", "value": "120 万/日"},
+      {"label": "核心服务可用性", "value": "99.95%"}
+    ],
+    "skill_groups": [
+      {"name": "后端框架", "skills": ["FastAPI", "Flask", "SQLAlchemy", "Alembic", "Pydantic"]},
+      {"name": "异步与队列", "skills": ["Celery", "Redis", "RabbitMQ", "任务重试", "限流"]},
+      {"name": "数据与基础设施", "skills": ["PostgreSQL", "Docker", "Linux", "Prometheus", "Grafana"]},
+      {"name": "文档与渲染", "skills": ["Jinja2", "Playwright", "HTML/CSS Print", "PDF 自动化"]}
+    ],
+    "experience": [
+      {
+        "company": "云枢科技",
+        "role": "高级后端工程师",
+        "location": "上海",
+        "period": "2022.04 - 至今",
+        "highlights": [
+          "主导异步报表平台改造，将同步导出请求拆分为任务创建、队列消费、对象存储落盘和状态查询四段链路。",
+          "设计 PostgreSQL 任务状态模型与幂等更新策略，降低重复消费造成的错误文件生成。",
+          "为 Celery worker 增加队列隔离、prefetch 控制和运行指标，峰值期间任务等待时间下降 46%。",
+          "构建 Playwright PDF 渲染容器镜像，统一字体、页面边距和失败截图保留策略。"
+        ]
+      },
+      {
+        "company": "知行数据",
+        "role": "后端开发工程师",
+        "location": "杭州",
+        "period": "2018.07 - 2022.03",
+        "highlights": [
+          "负责企业 BI 平台的权限、审计、数据导入导出和报表订阅模块。",
+          "优化批量导入流程，将单文件 20 万行数据处理时间从 18 分钟降低到 6 分钟。",
+          "为核心接口补齐契约测试和错误码规范，减少跨团队联调成本。"
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "name": "DocForge JSON 转 PDF 平台",
+        "period": "2026.05",
+        "description": "基于 FastAPI、Celery、Redis、PostgreSQL 和 Playwright 的异步文件转换系统。",
+        "results": [
+          "支持任务提交、状态查询、PDF 下载、文件清理和 Flower 队列观察。",
+          "通过模板白名单控制 Jinja2 渲染入口，避免任意文件读取风险。",
+          "使用 Docker Compose 管理 API、worker、Redis、PostgreSQL 与 Flower 服务。"
+        ]
+      },
+      {
+        "name": "智能对账任务中心",
+        "period": "2024.01 - 2024.09",
+        "description": "面向财务团队的千万级账单匹配、差异识别和 Excel/PDF 报表生成平台。",
+        "results": [
+          "实现任务分片与失败重试，单日稳定处理 3000 万条流水。",
+          "设计任务追踪页面，支持按客户、状态、耗时和异常原因筛选。"
+        ]
+      }
+    ],
+    "education": [
+      {"school": "华东理工大学", "degree": "本科", "major": "软件工程", "period": "2014.09 - 2018.06"}
+    ],
+    "languages": [
+      {"name": "中文", "level": "母语"},
+      {"name": "英文", "level": "可阅读英文技术文档并进行书面沟通"}
+    ],
+    "certifications": [
+      {"name": "PostgreSQL 进阶调优训练营", "year": "2024"},
+      {"name": "CKA Kubernetes 管理员认证", "year": "2023"}
+    ]
+  }
+}

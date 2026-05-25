@@ -1,0 +1,17 @@
+{
+  "template_name": "invoice",
+  "data": {
+    "customer": "Alice",
+    "items": [
+      {
+        "name": "Service A",
+        "price": 100
+      },
+      {
+        "name": "Service B",
+        "price": 200
+      }
+    ],
+    "total": 300
+  }
+}
