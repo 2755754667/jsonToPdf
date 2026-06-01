@@ -97,6 +97,10 @@ class JobResponse(BaseModel):
     id: str = Field(description="任务 ID。", examples=["c8de64b6-fa72-4f63-b92a-76e2eb0397e7"])
     template_name: str = Field(description="任务使用的模板名称。", examples=["resume"])
     status: str = Field(description="任务状态：queued、running、succeeded、failed 或 quota_exhausted。", examples=["succeeded"])
+    user_id: str | None = Field(default=None, description="v0.93 轻量用户 ID。匿名任务为空。")
+    template_id: str | None = Field(default=None, description="v0.93 持久化模板 ID。历史任务可能为空。")
+    quota_scope_type: str | None = Field(default=None, description="本任务使用的导出额度作用域类型。")
+    quota_scope_key: str | None = Field(default=None, description="本任务使用的导出额度作用域键。")
     output_path: str | None = Field(description="生成 PDF 的存储路径。任务未成功时可能为空。", examples=["storage/generated/c8de64b6-fa72-4f63-b92a-76e2eb0397e7.pdf"])
     error_message: str | None = Field(description="失败原因。任务未失败时为空。", examples=[None])
     retry_count: int = Field(description="重试次数，当前版本默认为 0。", examples=[0])
@@ -195,8 +199,8 @@ class ExportQuotaConfigureRequest(BaseModel):
 
 
 class ExportQuotaResponse(BaseModel):
-    scope_type: str = Field(description="额度作用域类型。v0.92 固定为 global。", examples=["global"])
-    scope_key: str = Field(description="额度作用域键。v0.92 固定为 pdf_export。", examples=["pdf_export"])
+    scope_type: str = Field(description="额度作用域类型。v0.92 使用 global，v0.93 可使用 template。", examples=["global"])
+    scope_key: str = Field(description="额度作用域键。global 使用 pdf_export，template 使用模板 ID。", examples=["pdf_export"])
     limited: bool = Field(description="当前是否启用了额度限制。")
     total_count: int | None = Field(description="总导出次数。未启用限制时为空。", examples=[10])
     remaining_count: int | None = Field(description="剩余导出次数。未启用限制时为空。", examples=[7])
@@ -223,7 +227,47 @@ class FailurePenaltyDeleteResponse(BaseModel):
     deleted: bool = Field(description="是否实际删除了记录。")
 
 
+class PdfTemplateResponse(BaseModel):
+    id: str = Field(description="模板 ID。")
+    template_name: str = Field(description="模板名称。", examples=["resume"])
+    display_name: str = Field(description="模板展示名。")
+    template_type: str = Field(description="模板类型。built_in 或 designer。")
+    active: bool = Field(description="模板是否启用。")
+    quota: ExportQuotaResponse = Field(description="模板级导出额度状态。")
+
+
+class PdfTemplateListResponse(BaseModel):
+    items: list[PdfTemplateResponse] = Field(description="模板列表。")
+    total: int = Field(description="模板总数。")
+
+
+class TemplateQuotaResponse(ExportQuotaResponse):
+    pass
+
+
+class UserResponse(BaseModel):
+    id: str = Field(description="用户 ID。")
+    user_key: str = Field(description="轻量用户标识。")
+    display_name: str | None = Field(description="用户展示名。")
+    created_at: datetime = Field(description="用户创建时间。")
+    updated_at: datetime = Field(description="用户更新时间。")
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserListResponse(BaseModel):
+    items: list[UserResponse] = Field(description="用户列表。")
+    total: int = Field(description="用户总数。")
+
+
+class UserJobsResponse(BaseModel):
+    user: UserResponse = Field(description="用户信息。")
+    jobs: JobListResponse = Field(description="该用户的任务列表。")
+
+
 class ExperimentStatsResponse(BaseModel):
     jobs: dict[str, int] = Field(description="按 job 状态聚合的任务数量。")
     export_quota: ExportQuotaResponse = Field(description="全局导出额度状态。")
+    template_quotas: list[dict[str, Any]] = Field(default_factory=list, description="模板级额度状态。")
+    users: dict[str, int] = Field(default_factory=dict, description="用户统计。")
     failure_penalties: dict[str, int] = Field(description="失败窗口与封禁数量。")

@@ -5,7 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.db.models import Base, ClientFailurePenalty, ExportQuota, Job, JobStatus
+from app.db.models import Base, ClientFailurePenalty, ExportQuota, Job, JobStatus, PdfTemplate, User
 from app.services.design_schema import DESIGN_TEMPLATE_NAME
 from app.workers.tasks import generate_pdf_task
 
@@ -128,6 +128,142 @@ def test_generate_pdf_task_marks_extra_jobs_quota_exhausted(
         assert refreshed_second.error_message == "PDF 导出额度已用尽"
         assert refreshed_quota.remaining_count == 0
         assert refreshed_quota.claimed_count == 1
+
+
+def test_generate_pdf_task_uses_template_quota_before_global_quota(session_factory, tmp_path, monkeypatch):
+    """验证多个用户竞争同一模板额度时, 成功 PDF 数量不超过模板额度。"""
+    with session_factory() as session:
+        first_user = User(user_key="user-a", display_name="user-a")
+        second_user = User(user_key="user-b", display_name="user-b")
+        template = PdfTemplate(template_name="resume", display_name="resume", template_type="built_in")
+        session.add_all([first_user, second_user, template])
+        session.flush()
+        quota = ExportQuota(scope_type="template", scope_key=template.id, total_count=1, remaining_count=1)
+        first = Job(
+            template_name="resume",
+            input_data={"profile": {"name": "Alice"}},
+            user_id=first_user.id,
+            template_id=template.id,
+            quota_scope_type="template",
+            quota_scope_key=template.id,
+        )
+        second = Job(
+            template_name="resume",
+            input_data={"profile": {"name": "Bob"}},
+            user_id=second_user.id,
+            template_id=template.id,
+            quota_scope_type="template",
+            quota_scope_key=template.id,
+        )
+        session.add_all([quota, first, second])
+        session.commit()
+        first_id = first.id
+        second_id = second.id
+
+    def fake_generate_pdf(html: str, output_path: Path):
+        output_path.write_bytes(b"%PDF-1.4\nfake pdf\n")
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+    monkeypatch.setattr("app.workers.tasks.generate_pdf", fake_generate_pdf)
+    monkeypatch.setattr("app.workers.tasks.generated_pdf_path", lambda value: tmp_path / f"{value}.pdf")
+
+    first_result = generate_pdf_task(first_id)
+    second_result = generate_pdf_task(second_id)
+
+    with session_factory() as session:
+        refreshed_quota = session.query(ExportQuota).filter_by(scope_type="template").one()
+        refreshed_first = session.get(Job, first_id)
+        refreshed_second = session.get(Job, second_id)
+        assert first_result["status"] == JobStatus.succeeded.value
+        assert second_result["status"] == JobStatus.quota_exhausted.value
+        assert refreshed_first.output_path is not None
+        assert refreshed_second.output_path is None
+        assert refreshed_quota.remaining_count == 0
+        assert refreshed_quota.claimed_count == 1
+        assert session.query(ClientFailurePenalty).count() == 0
+
+
+def test_generate_pdf_task_falls_back_to_global_quota_when_template_quota_missing(
+    session_factory,
+    tmp_path,
+    monkeypatch,
+):
+    """验证未配置模板额度时仍会沿用 v0.92 全局额度。"""
+    with session_factory() as session:
+        template = PdfTemplate(template_name="resume", display_name="resume", template_type="built_in")
+        session.add(template)
+        session.flush()
+        quota = ExportQuota(scope_type="global", scope_key="pdf_export", total_count=1, remaining_count=1)
+        first = Job(
+            template_name="resume",
+            input_data={"profile": {"name": "Alice"}},
+            template_id=template.id,
+            quota_scope_type="template",
+            quota_scope_key=template.id,
+        )
+        second = Job(
+            template_name="resume",
+            input_data={"profile": {"name": "Bob"}},
+            template_id=template.id,
+            quota_scope_type="template",
+            quota_scope_key=template.id,
+        )
+        session.add_all([quota, first, second])
+        session.commit()
+        first_id = first.id
+        second_id = second.id
+
+    def fake_generate_pdf(html: str, output_path: Path):
+        output_path.write_bytes(b"%PDF-1.4\nfake pdf\n")
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+    monkeypatch.setattr("app.workers.tasks.generate_pdf", fake_generate_pdf)
+    monkeypatch.setattr("app.workers.tasks.generated_pdf_path", lambda value: tmp_path / f"{value}.pdf")
+
+    first_result = generate_pdf_task(first_id)
+    second_result = generate_pdf_task(second_id)
+
+    with session_factory() as session:
+        refreshed_quota = session.query(ExportQuota).filter_by(scope_type="global").one()
+        assert first_result["status"] == JobStatus.succeeded.value
+        assert second_result["status"] == JobStatus.quota_exhausted.value
+        assert refreshed_quota.remaining_count == 0
+        assert refreshed_quota.claimed_count == 1
+
+
+def test_generate_pdf_task_releases_template_quota_on_failure(session_factory, monkeypatch):
+    """验证模板额度被预占后如果 PDF 失败, 会释放同一个模板额度。"""
+    with session_factory() as session:
+        template = PdfTemplate(template_name="resume", display_name="resume", template_type="built_in")
+        session.add(template)
+        session.flush()
+        quota = ExportQuota(scope_type="template", scope_key=template.id, total_count=1, remaining_count=1)
+        job = Job(
+            template_name="resume",
+            input_data={"profile": {"name": "Alice"}},
+            template_id=template.id,
+            quota_scope_type="template",
+            quota_scope_key=template.id,
+        )
+        session.add_all([quota, job])
+        session.commit()
+    job_id = job.id
+
+    def broken_generate_pdf(html: str, output_path: Path):
+        raise RuntimeError("browser crashed")
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+    monkeypatch.setattr("app.workers.tasks.generate_pdf", broken_generate_pdf)
+
+    with pytest.raises(RuntimeError, match="browser crashed"):
+        generate_pdf_task(job_id)
+
+    with session_factory() as session:
+        refreshed_quota = session.query(ExportQuota).filter_by(scope_type="template").one()
+        refreshed_job = session.get(Job, job_id)
+        assert refreshed_job.status == JobStatus.failed.value
+        assert refreshed_quota.remaining_count == 1
+        assert refreshed_quota.claimed_count == 0
 
 
 def test_generate_pdf_task_renders_dynamic_design(session_factory, tmp_path, monkeypatch):

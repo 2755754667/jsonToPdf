@@ -21,7 +21,7 @@ app = FastAPI(
         "典型调用顺序是：创建任务、轮询任务状态、下载 PDF，并按需清理生成文件。"
         "内置模板包括 invoice、report、resume、proposal 和 product_catalog。"
     ),
-    version="0.2.0",
+    version="0.93",
 )
 app.include_router(router)
 app.include_router(admin_router)

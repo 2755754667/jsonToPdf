@@ -21,7 +21,7 @@ DocForge 是一个用于学习和展示 Python 后端异步任务架构的 JSON 
 
 ## 3. 当前核心功能范围
 
-项目已经完成异步 JSON 转 PDF 的核心闭环，并在 v0.92 增加了全局导出额度与失败风控实验能力：
+项目已经完成异步 JSON 转 PDF 的核心闭环，并在 v0.92 增加了全局导出额度与失败风控实验能力，在 v0.93 增加了轻量用户身份和模板级共享导出额度：
 
 1. 提交转换任务：请求包含 `template_name` 和 `data`，API 校验模板是否存在，PostgreSQL 创建 `jobs` 记录，Celery 投递后台任务。
 2. 查询任务状态：支持查询 `queued`、`running`、`succeeded`、`failed`、`quota_exhausted`，返回错误信息、输出文件路径、创建时间、完成时间等元数据。
@@ -30,7 +30,8 @@ DocForge 是一个用于学习和展示 Python 后端异步任务架构的 JSON 
 5. 文件生命周期管理：支持任务列表、单文件删除、批量删除和按完成时间清理旧 PDF。
 6. v0.92 导出额度实验：全局 PDF 导出额度由 PostgreSQL 原子扣减控制，额度不足的任务进入 `quota_exhausted`。
 7. v0.92 失败风控实验：同一客户端短时间内连续提交错误请求或触发 worker 失败后，会被临时 429 封禁。
-8. 健康检查：提供 `/health` 验证 API 服务可用。
+8. v0.93 模板级额度实验：多个用户可以通过 `X-User-Key` 共同竞争某个模板的导出额度。
+9. 健康检查：提供 `/health` 验证 API 服务可用。
 
 ## 4. 暂不实现的功能
 
@@ -65,7 +66,7 @@ Redis Broker
   v
 Celery Worker
   |
-  | 原子抢占 job / 抢占导出额度 / 更新状态
+  | 原子抢占 job / 抢占模板或全局导出额度 / 更新状态
   v
 PostgreSQL
   |
@@ -97,7 +98,8 @@ Celery worker 收到 job_id
   -> 查询 jobs 记录
   -> 如果状态不是 queued，则跳过
   -> 原子更新 queued -> running，写入 started_at
-  -> 如果配置了全局额度，原子扣减 export_quotas
+  -> 如果 job 带有模板额度 scope，优先原子扣减模板额度
+  -> 如果模板额度未配置，fallback 到全局额度
   -> 如果额度不足，标记 quota_exhausted 并结束
   -> 渲染 HTML
   -> 生成 PDF 文件
@@ -131,7 +133,7 @@ GET /jobs/{job_id}/download
 
 ## 7. 数据模型
 
-当前核心表包括 `jobs`、`export_quotas` 和 `client_failure_penalties`。
+当前核心表包括 `jobs`、`users`、`pdf_templates`、`export_quotas` 和 `client_failure_penalties`。
 
 ### 7.1 jobs
 
@@ -145,6 +147,10 @@ GET /jobs/{job_id}/download
 | error_message | Text | 失败原因 |
 | retry_count | Integer | 重试次数 |
 | client_key | String | v0.92 临时客户端标识，用于失败风控 |
+| user_id | UUID | v0.93 轻量用户 ID，匿名任务为空 |
+| template_id | UUID | v0.93 持久化模板 ID，历史任务可能为空 |
+| quota_scope_type | String | 本任务使用的额度作用域类型 |
+| quota_scope_key | String | 本任务使用的额度作用域键 |
 | created_at | DateTime | 创建时间 |
 | started_at | DateTime | 开始执行时间 |
 | finished_at | DateTime | 完成时间 |
@@ -160,7 +166,39 @@ failed
 quota_exhausted
 ```
 
-### 7.2 export_quotas
+### 7.2 users
+
+v0.93 使用轻量用户模型模拟多个用户，不包含密码、token 或权限系统。
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| id | UUID | 用户主键 |
+| user_key | String | 请求头 `X-User-Key` 规范化后的用户标识 |
+| display_name | String | 展示名，默认等于 `user_key` |
+| created_at | DateTime | 创建时间 |
+| updated_at | DateTime | 更新时间 |
+
+失败封禁身份优先级：
+
+```text
+X-User-Key -> X-Client-Key -> request IP
+```
+
+### 7.3 pdf_templates
+
+v0.93 把当前模板名持久化为模板记录，用于管理模板级共享额度。
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| id | UUID | 模板主键 |
+| template_name | String | 模板名称，例如 `resume` 或 `__design__` |
+| display_name | String | 模板展示名 |
+| template_type | String | `built_in` 或 `designer` |
+| active | Boolean | 是否启用 |
+| created_at | DateTime | 创建时间 |
+| updated_at | DateTime | 更新时间 |
+
+### 7.4 export_quotas
 
 v0.92 使用一条全局额度记录：
 
@@ -169,24 +207,31 @@ scope_type = "global"
 scope_key = "pdf_export"
 ```
 
+v0.93 模板额度复用同一张表：
+
+```text
+scope_type = "template"
+scope_key = <pdf_templates.id>
+```
+
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | id | Integer | 额度记录主键 |
-| scope_type | String | 额度作用域类型，v0.92 固定为 `global` |
-| scope_key | String | 额度作用域键，v0.92 固定为 `pdf_export` |
+| scope_type | String | 额度作用域类型，常用 `global` 或 `template` |
+| scope_key | String | 额度作用域键，全局为 `pdf_export`，模板为模板 ID |
 | total_count | Integer | 当前配置的总导出次数 |
 | remaining_count | Integer | 剩余可抢占次数 |
 | claimed_count | Integer | 已成功抢占次数 |
 | created_at | DateTime | 创建时间 |
 | updated_at | DateTime | 更新时间 |
 
-`scope_type + scope_key` 有唯一约束，方便 v0.93 扩展到模板级或用户级额度。
+`scope_type + scope_key` 有唯一约束，保证同一个作用域只有一条额度记录。
 
-### 7.3 client_failure_penalties
+### 7.5 client_failure_penalties
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| client_key | String | 客户端标识，优先来自 `X-Client-Key`，否则使用请求 IP |
+| client_key | String | 客户端标识，优先来自 `X-User-Key`，其次 `X-Client-Key`，最后使用请求 IP |
 | failure_count | Integer | 当前窗口内失败次数 |
 | window_started_at | DateTime | 失败窗口开始时间 |
 | last_failure_at | DateTime | 最近失败时间 |
@@ -218,6 +263,8 @@ jsonToPdf/
       jobs.py
       export_quotas.py
       failure_penalties.py
+      users.py
+      pdf_templates.py
       renderer.py
       templates.py
       pdf.py
@@ -270,7 +317,7 @@ worker 收到 job_id
   -> 更新到 0 行：job 已被其他 worker 抢走或状态已变化，跳过
 ```
 
-全局导出额度也依赖数据库原子扣减，而不是 Python 进程锁或 Redis 锁。额度扣减条件是 `remaining_count > 0`，因此多个 worker 同时竞争时，最终成功生成 PDF 的数量不会超过额度。
+导出额度依赖数据库原子扣减，而不是 Python 进程锁或 Redis 锁。v0.93 的扣减优先级是模板额度优先、全局额度兜底：如果 job 的模板 scope 配置了额度，就扣模板额度；如果模板未配置额度，再使用全局额度；两者都未配置时保持不限量。额度扣减条件是 `remaining_count > 0`，因此多个 worker 同时竞争时，最终成功生成 PDF 的数量不会超过对应额度。
 
 后续版本可进一步引入 `idempotency_key`、数据库唯一约束、乐观锁版本号、任务租约和超时恢复。
 
@@ -300,8 +347,9 @@ worker 层错误：
 2. API 测试：创建任务、查询任务、下载任务。
 3. 集成测试：直接调用 worker task，验证 PDF 文件生成和状态更新。
 4. v0.92 实验测试：覆盖全局额度、`quota_exhausted`、失败封禁、worker 失败释放额度和批量提交脚本汇总。
+5. v0.93 实验测试：覆盖 `X-User-Key`、模板记录、模板级额度、用户任务观测、模板额度优先级和脚本用户轮换。
 
-并发压测通过 `scripts/submit_samples.py --repeat --wait --summary` 执行，用脚本同时提交多个任务，观察队列、数据库状态和生成文件数量是否一致。
+并发压测通过 `scripts/submit_samples.py --repeat --wait --summary` 执行。v0.93 可以加上 `--user-prefix` 和 `--user-count` 轮换用户，观察多个用户共同竞争同一模板额度时，数据库状态和生成文件数量是否一致。
 
 ## 12. 第一版验收标准
 

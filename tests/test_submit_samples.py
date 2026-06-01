@@ -134,6 +134,52 @@ def test_submit_directory_sends_client_key_header(tmp_path):
     assert request.headers["X-client-key"] == "load-user"
 
 
+def test_submit_directory_sends_user_key_header(tmp_path):
+    """验证压测脚本可为请求附带 X-User-Key。"""
+    sample_file = tmp_path / "valid.json"
+    sample_file.write_text(
+        json.dumps({"template_name": "resume", "data": {"profile": {"name": "Alice"}}}),
+        encoding="utf-8",
+    )
+    client = FakeHttpClient()
+
+    submit_directory(
+        SubmitOptions(directory=tmp_path, api_url="http://example.test", wait=False, user_key="alice"),
+        http_client=client,
+    )
+
+    request, _ = client.requests[0]
+    assert request.headers["X-user-key"] == "alice"
+
+
+def test_submit_directory_rotates_user_prefix(tmp_path):
+    """验证压测脚本可按用户前缀轮换 X-User-Key。"""
+    sample_file = tmp_path / "valid.json"
+    sample_file.write_text(
+        json.dumps({"template_name": "resume", "data": {"profile": {"name": "Alice"}}}),
+        encoding="utf-8",
+    )
+    client = FakeHttpClient()
+
+    submit_directory(
+        SubmitOptions(
+            directory=tmp_path,
+            api_url="http://example.test",
+            wait=False,
+            repeat=3,
+            user_prefix="load-user",
+            user_count=2,
+        ),
+        http_client=client,
+    )
+
+    assert [request.headers["X-user-key"] for request, _ in client.requests] == [
+        "load-user-1",
+        "load-user-2",
+        "load-user-1",
+    ]
+
+
 def test_submit_directory_wait_treats_quota_exhausted_as_completed(tmp_path):
     """验证等待模式会把 quota_exhausted 当作终态, 不会一直轮询到超时。"""
     sample_file = tmp_path / "valid.json"

@@ -345,18 +345,22 @@ docs: 完善启动说明和学习笔记
 
 ## 6. 后续扩展路线
 
-v0.93 可以加入：
+v0.93 聚焦：
 
-- `idempotency_key` 防止重复提交
-- 批量任务
-- 用户表与用户级任务隔离
-- 每个用户的并发任务上限
-- 模板持久化和模板级共享导出额度
-- 任务取消
-- Celery retry 策略
-- 失败任务重新入队
-- Prometheus 指标
-- Dockerfile 和完整容器化部署
+- 轻量用户身份，用 `X-User-Key` 模拟多个用户。
+- 模板记录持久化，用 `pdf_templates` 管理内置模板。
+- job 关联用户、模板和额度 scope。
+- 模板级共享导出额度，多个用户共同竞争同一模板库存。
+- 批量提交脚本支持轮换用户，便于观察高并发抢额度结果。
+
+v0.94 及以后再考虑：
+
+- `idempotency_key` 防止重复提交。
+- 批量任务。
+- 每个用户自己的个人额度或并发任务上限。
+- 任务取消、Celery retry 策略和失败任务重新入队。
+- Prometheus 指标。
+- Dockerfile 和完整容器化部署。
 
 ## 7. 当前实施决策
 
@@ -421,3 +425,15 @@ Kubernetes
 - 已增加 `GET /admin/failure-penalties`、`DELETE /admin/failure-penalties/{client_key}` 和 `GET /admin/experiment-stats` 观测接口。
 - `scripts/submit_samples.py` 已支持 `--client-key`、`--summary`，并把 `quota_exhausted` 视为等待模式的终态。
 - 已补充相关 API、worker 和脚本测试；当前验证结果为 `pytest -q` 通过 66 个测试。
+
+截至 2026-06-01，v0.93 用户与模板级导出额度已落地：
+
+- 设计文档：`docs/superpowers/v0.93-user-template-quota/design.md`
+- 实施计划：`docs/superpowers/v0.93-user-template-quota/implementation-plan.md`
+- 已增加 `users` 表和 `User` 模型，用 `X-User-Key` 模拟多个用户。
+- 已增加 `pdf_templates` 表和 `PdfTemplate` 模型，把内置模板与 `__design__` 持久化为可管理记录。
+- `jobs` 已增加 `user_id`、`template_id`、`quota_scope_type`、`quota_scope_key`，用于记录任务所属用户、模板和额度作用域。
+- 已增加 `GET /admin/templates`、`GET /admin/templates/{template_name}`、`GET/PUT /admin/templates/{template_name}/export-quota`。
+- 已增加 `GET /admin/users` 和 `GET /admin/users/{user_key}/jobs`，用于观察轻量用户和用户任务。
+- worker 已支持模板额度优先、全局额度兜底；模板额度和全局额度都未配置时继续不限量。
+- `scripts/submit_samples.py` 已支持 `--user-key`、`--user-prefix`、`--user-count`，用于多用户压测。

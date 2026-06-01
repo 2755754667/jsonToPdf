@@ -8,7 +8,7 @@ from app.db.session import SessionLocal
 from app.services.design_renderer import render_design_to_html
 from app.services.design_schema import DESIGN_TEMPLATE_NAME
 from app.services.experiment import split_experiment_options
-from app.services.export_quotas import QUOTA_EXHAUSTED_MESSAGE, claim_global_export_quota, release_global_export_quota
+from app.services.export_quotas import QUOTA_EXHAUSTED_MESSAGE, claim_job_export_quota, release_claimed_export_quota
 from app.services.failure_penalties import clear_client_failures, record_client_failure
 from app.services.jobs import claim_queued_job
 from app.services.pdf import generate_pdf
@@ -72,15 +72,15 @@ def generate_pdf_task(job_id: str):
             current_status = current_job.status if current_job is not None else "missing"
             return {"job_id": job_id, "status": current_status, "skipped": True}
 
-        quota_claimed = False
+        quota_claim = None
         try:
-            if not claim_global_export_quota(db):
+            quota_claim = claim_job_export_quota(db, job)
+            if not quota_claim.allowed:
                 job.status = JobStatus.quota_exhausted.value
                 job.error_message = QUOTA_EXHAUSTED_MESSAGE
                 job.finished_at = utc_now()
                 db.commit()
                 return {"job_id": job_id, "status": JobStatus.quota_exhausted.value}
-            quota_claimed = True
 
             template_data, experiment_options = split_experiment_options(job.input_data)
             _apply_experiment_delay(experiment_options)
@@ -95,8 +95,8 @@ def generate_pdf_task(job_id: str):
             if "temp_path" in locals() and temp_path.exists():
                 temp_path.unlink()
             db.rollback()
-            if quota_claimed:
-                release_global_export_quota(db)
+            if quota_claim is not None and quota_claim.claimed is not None:
+                release_claimed_export_quota(db, quota_claim.claimed)
             job = db.get(Job, job_id)
             job.status = JobStatus.failed.value
             job.error_message = str(exc)

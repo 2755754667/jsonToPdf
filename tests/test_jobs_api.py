@@ -8,7 +8,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.db.models import Base, ClientFailurePenalty, ExportQuota, Job, JobStatus, utc_now
+from app.db.models import Base, ClientFailurePenalty, ExportQuota, Job, JobStatus, PdfTemplate, User, utc_now
 from app.db.session import get_db
 from app.main import app
 
@@ -102,6 +102,29 @@ def test_create_job_persists_queued_job_and_enqueues_task(client, db_session):
     assert client.enqueued_jobs == [body["id"]]
 
 
+def test_create_job_with_user_key_links_user_template_and_quota_scope(client, db_session):
+    """验证 v0.93 创建任务时会记录用户、模板和模板额度 scope。"""
+    response = client.post(
+        "/jobs",
+        json={
+            "template_name": "resume",
+            "data": {"profile": {"name": "Alice"}},
+        },
+        headers={"X-User-Key": "alice"},
+    )
+
+    assert response.status_code == 202
+    body = response.json()
+    user = db_session.query(User).filter_by(user_key="alice").one()
+    template = db_session.query(PdfTemplate).filter_by(template_name="resume").one()
+    job = db_session.get(Job, body["id"])
+    assert job.user_id == user.id
+    assert job.template_id == template.id
+    assert job.client_key == "user:alice"
+    assert job.quota_scope_type == "template"
+    assert job.quota_scope_key == template.id
+
+
 def test_create_job_accepts_experiment_options(client, db_session):
     """验证创建任务时可以附带压测实验参数，并写入任务输入元数据。"""
     response = client.post(
@@ -168,6 +191,17 @@ def test_repeated_failed_job_requests_block_client_temporarily(client, db_sessio
     assert client.enqueued_jobs == []
     assert penalty.failure_count == 5
     assert penalty.blocked_until is not None
+
+
+def test_failure_penalty_prefers_user_key_over_client_key(client, db_session):
+    """验证 v0.93 失败封禁优先按用户身份计数。"""
+    headers = {"X-User-Key": "alice", "X-Client-Key": "shared-client"}
+
+    responses = [client.post("/jobs", json={"template_name": "unknown", "data": {}}, headers=headers) for _ in range(5)]
+
+    assert [response.status_code for response in responses] == [400, 400, 400, 400, 400]
+    assert db_session.get(ClientFailurePenalty, "user:alice") is not None
+    assert db_session.get(ClientFailurePenalty, "client:shared-client") is None
 
 
 def test_get_job_returns_metadata(client, db_session):
@@ -544,6 +578,75 @@ def test_put_global_export_quota_resets_counts(client, db_session):
     assert quota.claimed_count == 0
 
 
+def test_put_template_export_quota_sets_resume_quota(client, db_session):
+    """验证 v0.93 可为单个模板设置共享导出额度。"""
+    response = client.put("/admin/templates/resume/export-quota", json={"total_count": 5})
+
+    template = db_session.query(PdfTemplate).filter_by(template_name="resume").one()
+    quota = db_session.query(ExportQuota).filter_by(scope_type="template", scope_key=template.id).one()
+    assert response.status_code == 200
+    assert response.json() == {
+        "scope_type": "template",
+        "scope_key": template.id,
+        "limited": True,
+        "total_count": 5,
+        "remaining_count": 5,
+        "claimed_count": 0,
+    }
+    assert quota.total_count == 5
+    assert quota.remaining_count == 5
+    assert quota.claimed_count == 0
+
+
+def test_admin_templates_lists_quota_summary(client):
+    """验证模板管理接口会返回模板和额度摘要。"""
+    client.put("/admin/templates/resume/export-quota", json={"total_count": 5})
+
+    response = client.get("/admin/templates")
+
+    assert response.status_code == 200
+    body = response.json()
+    resume = next(item for item in body["items"] if item["template_name"] == "resume")
+    assert body["total"] >= 1
+    assert resume["quota"]["limited"] is True
+    assert resume["quota"]["total_count"] == 5
+
+
+def test_admin_users_and_user_jobs_can_be_listed(client, db_session):
+    """验证用户观测接口可以列出用户和用户任务。"""
+    create_response = client.post(
+        "/jobs",
+        json={"template_name": "invoice", "data": {"customer": "Alice"}},
+        headers={"X-User-Key": "alice"},
+    )
+
+    users_response = client.get("/admin/users")
+    jobs_response = client.get("/admin/users/alice/jobs")
+
+    assert create_response.status_code == 202
+    assert users_response.status_code == 200
+    assert users_response.json()["items"][0]["user_key"] == "alice"
+    assert jobs_response.status_code == 200
+    assert jobs_response.json()["user"]["user_key"] == "alice"
+    assert jobs_response.json()["jobs"]["items"][0]["id"] == create_response.json()["id"]
+
+
+def test_admin_user_jobs_reports_total_beyond_first_page(client, db_session):
+    """验证用户任务观测接口的 total 是真实总数，而不是当前页数量。"""
+    user = User(user_key="alice", display_name="alice")
+    db_session.add(user)
+    db_session.flush()
+    db_session.add_all([Job(template_name="invoice", input_data={}, user_id=user.id) for _ in range(55)])
+    db_session.commit()
+
+    response = client.get("/admin/users/alice/jobs")
+
+    assert response.status_code == 200
+    body = response.json()["jobs"]
+    assert body["total"] == 55
+    assert len(body["items"]) == 50
+
+
 def test_admin_failure_penalties_can_be_listed_and_deleted(client, db_session):
     """验证管理接口可以查看和清除失败封禁窗口。"""
     penalty = ClientFailurePenalty(
@@ -570,14 +673,27 @@ def test_admin_failure_penalties_can_be_listed_and_deleted(client, db_session):
     assert list_after_delete.json()["total"] == 0
 
 
-def test_admin_experiment_stats_reports_jobs_quota_and_failure_penalties(client, db_session):
+def test_admin_experiment_stats_reports_jobs_quota_templates_users_and_failure_penalties(client, db_session):
     """验证实验统计接口返回任务状态、额度和封禁概览。"""
+    user = User(user_key="alice", display_name="alice")
+    template = PdfTemplate(template_name="resume", display_name="resume", template_type="built_in")
+    db_session.add_all([user, template])
+    db_session.flush()
     db_session.add_all(
         [
             Job(template_name="invoice", input_data={}, status=JobStatus.succeeded.value),
             Job(template_name="invoice", input_data={}, status=JobStatus.failed.value),
-            Job(template_name="invoice", input_data={}, status=JobStatus.quota_exhausted.value),
+            Job(
+                template_name="resume",
+                input_data={},
+                status=JobStatus.quota_exhausted.value,
+                user_id=user.id,
+                template_id=template.id,
+                quota_scope_type="template",
+                quota_scope_key=template.id,
+            ),
             ExportQuota(scope_type="global", scope_key="pdf_export", total_count=5, remaining_count=2, claimed_count=3),
+            ExportQuota(scope_type="template", scope_key=template.id, total_count=5, remaining_count=0, claimed_count=5),
             ClientFailurePenalty(
                 client_key="client:blocked-user",
                 failure_count=5,
@@ -598,5 +714,8 @@ def test_admin_experiment_stats_reports_jobs_quota_and_failure_penalties(client,
     assert body["jobs"]["quota_exhausted"] == 1
     assert body["export_quota"]["limited"] is True
     assert body["export_quota"]["remaining_count"] == 2
+    assert body["users"]["total"] == 1
+    assert body["template_quotas"][0]["template_name"] == "resume"
+    assert body["template_quotas"][0]["remaining_count"] == 0
     assert body["failure_penalties"]["total"] == 1
     assert body["failure_penalties"]["blocked"] == 1

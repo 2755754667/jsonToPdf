@@ -3,7 +3,7 @@ from enum import StrEnum
 from typing import Any
 import uuid
 
-from sqlalchemy import CHAR, DateTime, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CHAR, DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
@@ -54,6 +54,54 @@ class GUID(TypeDecorator):
         return str(value)
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(
+        GUID(),
+        primary_key=True,
+        default=lambda: str(uuid.uuid4()),
+    )
+    user_key: Mapped[str] = mapped_column(String(200), nullable=False, unique=True, index=True)
+    display_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+
+class PdfTemplate(Base):
+    __tablename__ = "pdf_templates"
+
+    id: Mapped[str] = mapped_column(
+        GUID(),
+        primary_key=True,
+        default=lambda: str(uuid.uuid4()),
+    )
+    template_name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True, index=True)
+    display_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    template_type: Mapped[str] = mapped_column(String(50), nullable=False, default="built_in")
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+
 class Job(Base):
     __tablename__ = "jobs"
 
@@ -74,6 +122,10 @@ class Job(Base):
         nullable=False,
     )
     client_key: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)
+    user_id: Mapped[str | None] = mapped_column(GUID(), ForeignKey("users.id"), nullable=True, index=True)
+    template_id: Mapped[str | None] = mapped_column(GUID(), ForeignKey("pdf_templates.id"), nullable=True, index=True)
+    quota_scope_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    quota_scope_key: Mapped[str | None] = mapped_column(String(100), nullable=True)
     output_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

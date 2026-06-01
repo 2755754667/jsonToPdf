@@ -9,12 +9,23 @@ from app.api.schemas import ExportQuotaConfigureRequest, ExportQuotaResponse
 from app.api.schemas import ExperimentStatsResponse
 from app.api.schemas import FailurePenaltyDeleteResponse
 from app.api.schemas import FailurePenaltyListResponse
-from app.db.models import ClientFailurePenalty, Job, JobStatus
+from app.api.schemas import PdfTemplateListResponse, PdfTemplateResponse
+from app.api.schemas import TemplateQuotaResponse
+from app.api.schemas import UserJobsResponse, UserListResponse
+from app.db.models import ClientFailurePenalty, ExportQuota, Job, JobStatus, PdfTemplate, User
 from app.db.models import utc_now
 from app.db.session import get_db
 from app.services.export_quotas import export_quota_response
+from app.services.export_quotas import export_quota_response_for_scope
+from app.services.export_quotas import get_export_quota
 from app.services.export_quotas import get_global_export_quota
+from app.services.export_quotas import set_export_quota
 from app.services.export_quotas import set_global_export_quota
+from app.services.pdf_templates import TEMPLATE_EXPORT_SCOPE_TYPE
+from app.services.pdf_templates import ensure_default_pdf_templates
+from app.services.pdf_templates import get_or_create_pdf_template
+from app.services.pdf_templates import list_pdf_templates
+from app.services.pdf_templates import template_quota_scope
 
 
 router = APIRouter()
@@ -37,6 +48,61 @@ def configure_global_export_quota(payload: ExportQuotaConfigureRequest, db: Sess
     """重置 v0.92 全局 PDF 导出额度，用于压测前设置可抢占次数。"""
     quota = set_global_export_quota(db, payload.total_count)
     return export_quota_response(quota)
+
+
+@router.get("/admin/templates", response_model=PdfTemplateListResponse)
+def list_templates(db: Session = Depends(get_db)):
+    """列出可管理的 PDF 模板和模板级导出额度。"""
+    ensure_default_pdf_templates(db)
+    templates = list_pdf_templates(db)
+    return {"items": [_template_item(db, template) for template in templates], "total": len(templates)}
+
+
+@router.get("/admin/templates/{template_name}", response_model=PdfTemplateResponse)
+def read_template(template_name: str, db: Session = Depends(get_db)):
+    """读取单个模板和额度摘要；不存在时按模板名创建轻量记录。"""
+    template = get_or_create_pdf_template(db, template_name)
+    return _template_item(db, template)
+
+
+@router.get("/admin/templates/{template_name}/export-quota", response_model=TemplateQuotaResponse)
+def read_template_export_quota(template_name: str, db: Session = Depends(get_db)):
+    """读取单个模板的共享导出额度。"""
+    template = get_or_create_pdf_template(db, template_name)
+    scope_type, scope_key = template_quota_scope(template)
+    quota = get_export_quota(db, scope_type, scope_key)
+    return export_quota_response_for_scope(scope_type, scope_key, quota)
+
+
+@router.put("/admin/templates/{template_name}/export-quota", response_model=TemplateQuotaResponse)
+def configure_template_export_quota(
+    template_name: str,
+    payload: ExportQuotaConfigureRequest,
+    db: Session = Depends(get_db),
+):
+    """重置单个模板的共享导出额度。"""
+    template = get_or_create_pdf_template(db, template_name)
+    scope_type, scope_key = template_quota_scope(template)
+    quota = set_export_quota(db, scope_type, scope_key, payload.total_count)
+    return export_quota_response_for_scope(scope_type, scope_key, quota)
+
+
+@router.get("/admin/users", response_model=UserListResponse)
+def list_users(db: Session = Depends(get_db)):
+    """列出 v0.93 轻量用户。"""
+    users = list(db.scalars(select(User).order_by(User.created_at.desc())))
+    return {"items": users, "total": len(users)}
+
+
+@router.get("/admin/users/{user_key}/jobs", response_model=UserJobsResponse)
+def list_user_jobs(user_key: str, db: Session = Depends(get_db)):
+    """按轻量用户标识查看该用户提交的任务。"""
+    user = db.scalar(select(User).where(User.user_key == user_key))
+    if user is None:
+        return {"user": {"id": "", "user_key": user_key, "display_name": None, "created_at": utc_now(), "updated_at": utc_now()}, "jobs": {"items": [], "total": 0, "limit": 50, "offset": 0}}
+    total = db.scalar(select(func.count()).select_from(Job).where(Job.user_id == user.id)) or 0
+    items = list(db.scalars(select(Job).where(Job.user_id == user.id).order_by(Job.created_at.desc()).limit(50)))
+    return {"user": user, "jobs": {"items": items, "total": total, "limit": 50, "offset": 0}}
 
 
 @router.get("/admin/failure-penalties", response_model=FailurePenaltyListResponse)
@@ -72,11 +138,41 @@ def read_experiment_stats(db: Session = Depends(get_db)):
 
     penalties = list(db.scalars(select(ClientFailurePenalty)))
     blocked_count = sum(1 for penalty in penalties if _is_blocked(penalty.blocked_until))
+    users_count = db.scalar(select(func.count()).select_from(User)) or 0
     return {
         "jobs": job_counts,
         "export_quota": export_quota_response(get_global_export_quota(db)),
+        "template_quotas": _template_quota_items(db),
+        "users": {"total": users_count},
         "failure_penalties": {"total": len(penalties), "blocked": blocked_count},
     }
+
+
+def _template_item(db: Session, template: PdfTemplate) -> dict:
+    scope_type, scope_key = template_quota_scope(template)
+    quota = get_export_quota(db, scope_type, scope_key)
+    return {
+        "id": template.id,
+        "template_name": template.template_name,
+        "display_name": template.display_name,
+        "template_type": template.template_type,
+        "active": template.active,
+        "quota": export_quota_response_for_scope(scope_type, scope_key, quota),
+    }
+
+
+def _template_quota_items(db: Session) -> list[dict]:
+    templates_by_id = {template.id: template for template in db.scalars(select(PdfTemplate))}
+    quota_rows = list(db.scalars(select(ExportQuota).where(ExportQuota.scope_type == TEMPLATE_EXPORT_SCOPE_TYPE)))
+    items = []
+    for quota in quota_rows:
+        template = templates_by_id.get(quota.scope_key)
+        if template is None:
+            continue
+        item = export_quota_response_for_scope(quota.scope_type, quota.scope_key, quota)
+        item["template_name"] = template.template_name
+        items.append(item)
+    return sorted(items, key=lambda item: item["template_name"])
 
 
 def _failure_penalty_item(penalty: ClientFailurePenalty) -> dict:

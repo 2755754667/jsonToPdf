@@ -4,7 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.db.models import Base, Job, JobStatus
+from app.db.models import Base, Job, JobStatus, PdfTemplate, User
 from app.db.session import get_db
 from app.main import app
 from app.services.design_schema import DESIGN_TEMPLATE_NAME
@@ -115,6 +115,26 @@ def test_create_designer_job_persists_dynamic_design(client, db_session):
     assert job.input_data["design"]["schema_version"] == "1.0"
     assert job.input_data["data"]["profile"]["name"] == "Alice"
     assert client.enqueued_jobs == [body["id"]]
+
+
+def test_create_designer_job_with_user_key_links_user_and_design_template(client, db_session):
+    """验证动态设计任务也会关联用户、特殊模板和模板额度 scope。"""
+    response = client.post(
+        "/designer/jobs",
+        json={"design": valid_design(), "data": {"profile": {"name": "Alice"}}},
+        headers={"X-User-Key": "designer-user"},
+    )
+
+    assert response.status_code == 202
+    body = response.json()
+    user = db_session.query(User).filter_by(user_key="designer-user").one()
+    template = db_session.query(PdfTemplate).filter_by(template_name=DESIGN_TEMPLATE_NAME).one()
+    job = db_session.get(Job, body["id"])
+    assert job.user_id == user.id
+    assert job.template_id == template.id
+    assert job.client_key == "user:designer-user"
+    assert job.quota_scope_type == "template"
+    assert job.quota_scope_key == template.id
 
 
 def test_designer_page_returns_html(client):

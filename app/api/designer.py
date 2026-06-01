@@ -9,6 +9,8 @@ from app.db.session import get_db
 from app.services.design_schema import DESIGN_TEMPLATE_NAME, DesignValidationError, validate_design
 from app.services.failure_penalties import resolve_client_key
 from app.services.jobs import create_job as persist_job
+from app.services.pdf_templates import get_or_create_pdf_template, template_quota_scope
+from app.services.users import get_or_create_user, request_user_key
 from app.workers.tasks import enqueue_generate_pdf
 
 
@@ -44,7 +46,20 @@ def create_designer_job(payload: DesignRenderRequest, request: Request, db: Sess
     except DesignValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors) from exc
 
-    job = persist_job(db, DESIGN_TEMPLATE_NAME, {"design": payload.design, "data": payload.data}, client_key=resolve_client_key(request))
+    user_key = request_user_key(request)
+    user = get_or_create_user(db, user_key) if user_key is not None else None
+    template = get_or_create_pdf_template(db, DESIGN_TEMPLATE_NAME, template_type="designer")
+    quota_scope_type, quota_scope_key = template_quota_scope(template)
+    job = persist_job(
+        db,
+        DESIGN_TEMPLATE_NAME,
+        {"design": payload.design, "data": payload.data},
+        client_key=resolve_client_key(request),
+        user_id=user.id if user is not None else None,
+        template_id=template.id,
+        quota_scope_type=quota_scope_type,
+        quota_scope_key=quota_scope_key,
+    )
     enqueue_generate_pdf(job.id)
     return job
 

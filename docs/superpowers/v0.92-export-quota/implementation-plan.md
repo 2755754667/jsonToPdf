@@ -109,5 +109,5 @@ Status: completed and verified on 2026-06-01.
 ## Self-Review
 
 - Spec coverage: the plan covers status, model, migration, claim service, quota configuration API, failure window, worker behavior, and tests.
-- Placeholder scan: no TBD or unresolved implementation placeholders remain.
+- Placeholder scan: no unresolved implementation placeholders remain.
 - Type consistency: `quota_exhausted`, `ExportQuota`, and `claim_global_export_quota` are named consistently across tasks.

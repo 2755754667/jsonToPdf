@@ -128,6 +128,52 @@ Invoke-RestMethod -Method Put `
 
 额度采用“预占 + 确认”语义：worker 开始导出前预占额度，PDF 成功后确认消耗，PDF 生成失败会释放额度；`quota_exhausted` 表示库存不足，不计入失败封禁。
 
+### v0.93 模板级共享额度实验
+
+v0.93 在 v0.92 全局额度基础上增加了轻量用户身份和模板级共享额度。可以把某个模板当成库存，例如 `resume` 模板一共只能导出 5 次；多个用户同时提交 `resume` 导出任务时，会共同竞争这 5 次额度。
+
+用户身份使用请求头模拟：
+
+```text
+X-User-Key: quota-user-1
+```
+
+如果同时传入 `X-User-Key` 和 `X-Client-Key`，失败封禁会优先按用户身份统计：
+
+```text
+X-User-Key -> X-Client-Key -> request IP
+```
+
+查看模板列表和额度摘要：
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/admin/templates
+```
+
+为 `resume` 模板设置共享导出额度 5 次：
+
+```powershell
+Invoke-RestMethod -Method Put `
+  -Uri http://127.0.0.1:8000/admin/templates/resume/export-quota `
+  -ContentType "application/json" `
+  -Body '{"total_count":5}'
+```
+
+使用 10 个模拟用户提交 20 个 `resume` 大任务：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\submit_samples.py .\sample_json_large `
+  --pattern resume-large-120-projects.json `
+  --repeat 20 `
+  --wait `
+  --summary `
+  --user-prefix quota-user `
+  --user-count 10 `
+  --timeout-seconds 300
+```
+
+预期最多 5 个任务 `succeeded`，其余进入 `quota_exhausted`。如果某个模板没有配置模板额度，worker 会 fallback 到 v0.92 全局额度；模板额度和全局额度都没有配置时保持不限量。
+
 ### 失败次数封禁实验
 
 导出额度只控制成功 PDF 数量。错误 JSON、未知模板、设计校验失败或 worker 渲染失败会进入独立失败窗口，不会扣成功导出额度。
@@ -187,6 +233,8 @@ Invoke-RestMethod http://127.0.0.1:8000/admin/experiment-stats
 ```
 
 `--wait` 会把 `succeeded`、`failed`、`quota_exhausted` 都视为终态。
+
+v0.93 多用户压测时，可以改用 `--user-key` 指定单个用户，或使用 `--user-prefix` / `--user-count` 自动轮换多个用户。
 
 提交坏数据并查看错误归类：
 
@@ -496,6 +544,7 @@ python -m pytest
 - 模板白名单与 HTML 渲染
 - worker 状态流转、成功落盘、失败记录
 - v0.92 全局导出额度、`quota_exhausted`、失败封禁和批量提交脚本汇总
+- v0.93 轻量用户身份、模板级共享额度、多用户脚本轮换
 
 ## 任务状态
 
@@ -507,7 +556,9 @@ queued -> running -> quota_exhausted
 
 API 只负责创建任务与查询结果，不直接生成 PDF。worker 执行前会通过数据库原子更新抢占 `queued -> running`，避免重复投递时多个 worker 同时处理同一个任务。
 
-当配置了全局导出额度时，worker 会在渲染 PDF 前预占额度：抢到额度才生成 PDF，额度不足则标记为 `quota_exhausted`，不会写入 `output_path`，下载接口会按未成功任务返回 409。PDF 生成失败会释放已预占额度，并进入独立失败窗口；`quota_exhausted` 不计入失败封禁。
+当配置了导出额度时，worker 会在渲染 PDF 前预占额度：抢到额度才生成 PDF，额度不足则标记为 `quota_exhausted`，不会写入 `output_path`，下载接口会按未成功任务返回 409。PDF 生成失败会释放已预占额度，并进入独立失败窗口；`quota_exhausted` 不计入失败封禁。
+
+v0.93 额度优先级是模板额度优先、全局额度兜底。也就是说，job 带有模板 scope 且该模板配置了额度时，会扣模板额度；模板未配置额度时才使用 `/admin/export-quota/global`。
 
 ## 目录结构
 
@@ -516,7 +567,7 @@ app/
   api/        请求响应 schema 与路由
   core/       配置与路径工具
   db/         SQLAlchemy session 与模型
-  services/   job、模板渲染、PDF、额度和失败风控服务
+  services/   job、用户、模板、PDF、额度和失败风控服务
   workers/    Celery app 与任务入口
 templates/   Jinja2 示例模板
 storage/     生成的 PDF

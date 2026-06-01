@@ -19,6 +19,9 @@ class SubmitOptions:
     poll_interval: float = 1
     timeout_seconds: float = 120
     client_key: str | None = None
+    user_key: str | None = None
+    user_prefix: str | None = None
+    user_count: int | None = None
     summary: bool = False
 
 
@@ -52,6 +55,7 @@ def post_json(
     http_client,
     timeout_seconds: float,
     client_key: str | None = None,
+    user_key: str | None = None,
 ) -> dict[str, Any]:
     """向指定 API endpoint 提交 JSON, 并返回解析后的 JSON 响应。"""
     url = f"{api_url.rstrip('/')}{endpoint}"
@@ -59,6 +63,8 @@ def post_json(
     headers = {"Content-Type": "application/json; charset=utf-8"}
     if client_key:
         headers["X-Client-Key"] = client_key
+    if user_key:
+        headers["X-User-Key"] = user_key
     request = Request(
         url,
         data=body,
@@ -78,7 +84,7 @@ def get_json(api_url: str, endpoint: str, http_client, timeout_seconds: float) -
 
 
 def wait_for_job(api_url: str, job_id: str, options: SubmitOptions, http_client) -> SubmitResult:
-    """轮询任务状态, 直到任务成功、失败或等待超时。"""
+    """轮询任务状态, 直到任务成功、失败、额度耗尽或等待超时。"""
     deadline = time.monotonic() + options.timeout_seconds
     while time.monotonic() <= deadline:
         job = get_json(api_url, f"/jobs/{job_id}", http_client, options.timeout_seconds)
@@ -90,7 +96,7 @@ def wait_for_job(api_url: str, job_id: str, options: SubmitOptions, http_client)
     return SubmitResult(file="", stage="timeout", message="等待任务完成超时", job_id=job_id, status="timeout")
 
 
-def submit_file(path: Path, options: SubmitOptions, http_client) -> SubmitResult:
+def submit_file(path: Path, options: SubmitOptions, http_client, user_key: str | None = None) -> SubmitResult:
     """提交单个 JSON 文件, 并把本地解析、API 错误和轮询结果归类。"""
     try:
         payload = load_json_file(path)
@@ -98,7 +104,15 @@ def submit_file(path: Path, options: SubmitOptions, http_client) -> SubmitResult
         return SubmitResult(file=str(path), stage="parse_error", message=str(exc))
 
     try:
-        created = post_json(options.api_url, "/jobs", payload, http_client, options.timeout_seconds, options.client_key)
+        created = post_json(
+            options.api_url,
+            "/jobs",
+            payload,
+            http_client,
+            options.timeout_seconds,
+            options.client_key,
+            user_key,
+        )
     except HTTPError as exc:
         return SubmitResult(file=str(path), stage="api_error", message=_http_error_message(exc), status=str(exc.code))
     except URLError as exc:
@@ -124,9 +138,21 @@ def submit_directory(options: SubmitOptions, http_client=None) -> list[SubmitRes
     client = http_client or UrllibHttpClient()
     paths = [path for path in sorted(options.directory.glob(options.pattern)) if path.is_file()]
     results = []
+    submission_index = 0
     for _ in range(max(options.repeat, 1)):
-        results.extend(submit_file(path, options, client) for path in paths)
+        for path in paths:
+            results.append(submit_file(path, options, client, _submission_user_key(options, submission_index)))
+            submission_index += 1
     return results
+
+
+def _submission_user_key(options: SubmitOptions, submission_index: int) -> str | None:
+    """Return the X-User-Key for one submission, supporting fixed or rotating users."""
+    if options.user_key:
+        return options.user_key
+    if options.user_prefix and options.user_count:
+        return f"{options.user_prefix}-{submission_index % options.user_count + 1}"
+    return None
 
 
 def print_results(results: list[SubmitResult]) -> None:
@@ -186,12 +212,23 @@ def parse_args() -> SubmitOptions:
     parser.add_argument("--api-url", default="http://127.0.0.1:8000", help="DocForge API 地址。")
     parser.add_argument("--pattern", default="*.json", help="文件匹配模式, 默认 *.json。")
     parser.add_argument("--repeat", type=int, default=1, help="重复提交匹配文件的轮数, 默认 1。")
-    parser.add_argument("--wait", action="store_true", help="提交后轮询任务直到 succeeded、failed 或超时。")
+    parser.add_argument("--wait", action="store_true", help="提交后轮询任务直到 succeeded、failed、quota_exhausted 或超时。")
     parser.add_argument("--poll-interval", type=float, default=1, help="轮询间隔秒数。")
     parser.add_argument("--timeout-seconds", type=float, default=120, help="单个请求和等待任务的超时时间。")
     parser.add_argument("--client-key", default=None, help="为每次提交附加 X-Client-Key, 用于模拟同一用户。")
+    parser.add_argument("--user-key", default=None, help="为每次提交附加 X-User-Key, 用于模拟 v0.93 用户。")
+    parser.add_argument("--user-prefix", default=None, help="按提交序号轮换生成 X-User-Key, 例如 quota-user-1。")
+    parser.add_argument("--user-count", type=int, default=None, help="与 --user-prefix 配合使用的轮换用户数量。")
     parser.add_argument("--summary", action="store_true", help="在逐行结果后额外输出一行汇总 JSON。")
     args = parser.parse_args()
+    if args.user_key and args.user_prefix:
+        parser.error("--user-key 不能和 --user-prefix 同时使用")
+    if args.user_count is not None and args.user_count < 1:
+        parser.error("--user-count 必须大于等于 1")
+    if args.user_count is not None and not args.user_prefix:
+        parser.error("--user-count 需要配合 --user-prefix 使用")
+    if args.user_prefix and args.user_count is None:
+        parser.error("--user-prefix 需要配合 --user-count 使用")
     return SubmitOptions(
         directory=args.directory,
         api_url=args.api_url,
@@ -201,6 +238,9 @@ def parse_args() -> SubmitOptions:
         poll_interval=args.poll_interval,
         timeout_seconds=args.timeout_seconds,
         client_key=args.client_key,
+        user_key=args.user_key,
+        user_prefix=args.user_prefix,
+        user_count=args.user_count,
         summary=args.summary,
     )
 

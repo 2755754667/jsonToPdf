@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from starlette.requests import Request
 
 from app.db.models import ClientFailurePenalty, utc_now
+from app.services.users import request_user_key
 
 
 CLIENT_KEY_HEADER = "x-client-key"
@@ -22,7 +23,10 @@ def is_protected_export_request(method: str, path: str) -> bool:
 
 
 def resolve_client_key(request: Request) -> str:
-    """Resolve a temporary client identity from X-Client-Key, falling back to IP."""
+    """Resolve a temporary identity from user, client key, or IP, in that priority order."""
+    user_key = request_user_key(request)
+    if user_key is not None:
+        return f"user:{_normalize_key_part(user_key)}"
     header_value = request.headers.get(CLIENT_KEY_HEADER)
     if header_value is not None and header_value.strip():
         return f"client:{_normalize_key_part(header_value)}"

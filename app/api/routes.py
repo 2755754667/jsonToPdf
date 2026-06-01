@@ -24,7 +24,9 @@ from app.services.jobs import delete_job_output_files
 from app.services.jobs import get_job
 from app.services.jobs import list_jobs
 from app.services.failure_penalties import resolve_client_key
+from app.services.pdf_templates import get_or_create_pdf_template, template_quota_scope
 from app.services.templates import TemplateNotFoundError, validate_template_name
+from app.services.users import get_or_create_user, request_user_key
 from app.workers.tasks import enqueue_generate_pdf
 
 
@@ -39,7 +41,7 @@ router = APIRouter(tags=["jobs"])
     description=(
         "Agent 使用场景：当用户要求把结构化 JSON 转成 PDF 时调用。"
         "请求只创建任务并立即返回任务 ID，PDF 生成由 Celery worker 异步完成。"
-        "调用后应轮询 `GET /jobs/{job_id}`，直到状态变为 `succeeded` 或 `failed`。"
+        "调用后应轮询 `GET /jobs/{job_id}`，直到状态变为 `succeeded`、`failed` 或 `quota_exhausted`。"
     ),
     response_description="已创建的异步任务元数据。",
     responses={
@@ -66,7 +68,21 @@ def create_job(payload: JobCreateRequest, request: Request, db: Session = Depend
         raise HTTPException(status_code=400, detail="模板不存在") from exc
 
     experiment_options = payload.options.model_dump() if payload.options is not None else None
-    job = persist_job(db, payload.template_name, payload.data, experiment_options, resolve_client_key(request))
+    user_key = request_user_key(request)
+    user = get_or_create_user(db, user_key) if user_key is not None else None
+    template = get_or_create_pdf_template(db, payload.template_name)
+    quota_scope_type, quota_scope_key = template_quota_scope(template)
+    job = persist_job(
+        db,
+        payload.template_name,
+        payload.data,
+        experiment_options,
+        resolve_client_key(request),
+        user_id=user.id if user is not None else None,
+        template_id=template.id,
+        quota_scope_type=quota_scope_type,
+        quota_scope_key=quota_scope_key,
+    )
     enqueue_generate_pdf(job.id)
     return job
 
@@ -86,7 +102,7 @@ def browse_jobs(
     status_filter: str | None = Query(
         default=None,
         alias="status",
-        description="按任务状态筛选。常用值：queued、running、succeeded、failed。",
+        description="按任务状态筛选。常用值：queued、running、succeeded、failed、quota_exhausted。",
         examples=["succeeded"],
     ),
     template_name: str | None = Query(
@@ -166,7 +182,7 @@ def cleanup_job_files(payload: CleanupFilesRequest, db: Session = Depends(get_db
     description=(
         "Agent 使用场景：创建任务后轮询该接口。"
         "当 `status=succeeded` 且 `file_exists=true` 时，可以继续调用下载接口。"
-        "当 `status=failed` 时，应读取 `error_message` 并向用户解释失败原因。"
+        "当 `status=failed` 或 `quota_exhausted` 时，应读取 `error_message` 并向用户解释原因。"
     ),
     response_description="任务状态、输出路径和错误信息。",
     responses={404: {"description": "任务不存在。"}},
@@ -187,7 +203,7 @@ def read_job(
     summary="下载生成的 PDF 文件",
     description=(
         "Agent 使用场景：仅在任务状态为 `succeeded` 且文件存在时调用。"
-        "如果任务仍在排队或运行，会返回 409；如果 PDF 已被清理，会返回 410。"
+        "如果任务仍在排队、运行、失败或额度耗尽，会返回 409；如果 PDF 已被清理，会返回 410。"
     ),
     response_class=FileResponse,
     responses={

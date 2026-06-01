@@ -15,12 +15,20 @@ def create_job(
     data: dict[str, Any],
     experiment_options: dict[str, Any] | None = None,
     client_key: str | None = None,
+    user_id: str | None = None,
+    template_id: str | None = None,
+    quota_scope_type: str | None = None,
+    quota_scope_key: str | None = None,
 ) -> Job:
     """创建 queued 状态的任务记录，并持久化用户提交的数据。"""
     job = Job(
         template_name=template_name,
         input_data=attach_experiment_options(data, experiment_options),
         client_key=client_key,
+        user_id=user_id,
+        template_id=template_id,
+        quota_scope_type=quota_scope_type,
+        quota_scope_key=quota_scope_key,
     )
     db.add(job)
     db.commit()
