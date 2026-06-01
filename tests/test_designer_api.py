@@ -34,11 +34,14 @@ def client(db_session, monkeypatch):
         enqueued.append(job_id)
 
     app.dependency_overrides[get_db] = override_get_db
+    app.state.failure_session_factory = sessionmaker(bind=db_session.get_bind(), autoflush=False, expire_on_commit=False)
     monkeypatch.setattr("app.api.designer.enqueue_generate_pdf", fake_enqueue)
     with TestClient(app) as test_client:
         test_client.enqueued_jobs = enqueued
         yield test_client
     app.dependency_overrides.clear()
+    if hasattr(app.state, "failure_session_factory"):
+        delattr(app.state, "failure_session_factory")
 
 
 def valid_design():

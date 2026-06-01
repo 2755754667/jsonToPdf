@@ -1,5 +1,20 @@
-from fastapi import APIRouter
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends
 from fastapi.responses import HTMLResponse
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.api.schemas import ExportQuotaConfigureRequest, ExportQuotaResponse
+from app.api.schemas import ExperimentStatsResponse
+from app.api.schemas import FailurePenaltyDeleteResponse
+from app.api.schemas import FailurePenaltyListResponse
+from app.db.models import ClientFailurePenalty, Job, JobStatus
+from app.db.models import utc_now
+from app.db.session import get_db
+from app.services.export_quotas import export_quota_response
+from app.services.export_quotas import get_global_export_quota
+from app.services.export_quotas import set_global_export_quota
 
 
 router = APIRouter()
@@ -9,6 +24,78 @@ router = APIRouter()
 def jobs_admin_page():
     """返回一个轻量任务管理页面，用于浏览、筛选和批量清理 PDF。"""
     return HTMLResponse(ADMIN_HTML)
+
+
+@router.get("/admin/export-quota/global", response_model=ExportQuotaResponse)
+def read_global_export_quota(db: Session = Depends(get_db)):
+    """读取 v0.92 全局 PDF 导出额度；未配置时表示不限量。"""
+    return export_quota_response(get_global_export_quota(db))
+
+
+@router.put("/admin/export-quota/global", response_model=ExportQuotaResponse)
+def configure_global_export_quota(payload: ExportQuotaConfigureRequest, db: Session = Depends(get_db)):
+    """重置 v0.92 全局 PDF 导出额度，用于压测前设置可抢占次数。"""
+    quota = set_global_export_quota(db, payload.total_count)
+    return export_quota_response(quota)
+
+
+@router.get("/admin/failure-penalties", response_model=FailurePenaltyListResponse)
+def list_failure_penalties(db: Session = Depends(get_db)):
+    """查看当前失败窗口与临时封禁记录。"""
+    penalties = list(db.scalars(select(ClientFailurePenalty).order_by(ClientFailurePenalty.last_failure_at.desc())))
+    items = [_failure_penalty_item(penalty) for penalty in penalties]
+    return {
+        "items": items,
+        "total": len(items),
+        "blocked_count": sum(1 for item in items if item["blocked"]),
+    }
+
+
+@router.delete("/admin/failure-penalties/{client_key}", response_model=FailurePenaltyDeleteResponse)
+def delete_failure_penalty(client_key: str, db: Session = Depends(get_db)):
+    """清除指定客户端的失败窗口，方便压测后恢复。"""
+    penalty = db.get(ClientFailurePenalty, client_key)
+    if penalty is None:
+        return {"client_key": client_key, "deleted": False}
+    db.delete(penalty)
+    db.commit()
+    return {"client_key": client_key, "deleted": True}
+
+
+@router.get("/admin/experiment-stats", response_model=ExperimentStatsResponse)
+def read_experiment_stats(db: Session = Depends(get_db)):
+    """返回额度实验常用统计：job 状态、全局额度与失败封禁。"""
+    job_counts = {status.value: 0 for status in JobStatus}
+    rows = db.execute(select(Job.status, func.count()).group_by(Job.status)).all()
+    for status, count in rows:
+        job_counts[status] = count
+
+    penalties = list(db.scalars(select(ClientFailurePenalty)))
+    blocked_count = sum(1 for penalty in penalties if _is_blocked(penalty.blocked_until))
+    return {
+        "jobs": job_counts,
+        "export_quota": export_quota_response(get_global_export_quota(db)),
+        "failure_penalties": {"total": len(penalties), "blocked": blocked_count},
+    }
+
+
+def _failure_penalty_item(penalty: ClientFailurePenalty) -> dict:
+    return {
+        "client_key": penalty.client_key,
+        "failure_count": penalty.failure_count,
+        "window_started_at": penalty.window_started_at,
+        "last_failure_at": penalty.last_failure_at,
+        "blocked_until": penalty.blocked_until,
+        "blocked": _is_blocked(penalty.blocked_until),
+    }
+
+
+def _is_blocked(blocked_until: datetime | None) -> bool:
+    if blocked_until is None:
+        return False
+    if blocked_until.tzinfo is None:
+        blocked_until = blocked_until.replace(tzinfo=timezone.utc)
+    return blocked_until > utc_now()
 
 
 ADMIN_HTML = """
@@ -42,6 +129,7 @@ ADMIN_HTML = """
         <option value="running">running</option>
         <option value="succeeded">succeeded</option>
         <option value="failed">failed</option>
+        <option value="quota_exhausted">quota_exhausted</option>
       </select>
     </label>
     <label>模板名

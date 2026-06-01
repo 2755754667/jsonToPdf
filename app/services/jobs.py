@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.paths import resolve_generated_output_path
@@ -14,11 +14,13 @@ def create_job(
     template_name: str,
     data: dict[str, Any],
     experiment_options: dict[str, Any] | None = None,
+    client_key: str | None = None,
 ) -> Job:
     """创建 queued 状态的任务记录，并持久化用户提交的数据。"""
     job = Job(
         template_name=template_name,
         input_data=attach_experiment_options(data, experiment_options),
+        client_key=client_key,
     )
     db.add(job)
     db.commit()
@@ -28,6 +30,20 @@ def create_job(
 
 def get_job(db: Session, job_id: str) -> Job | None:
     """按任务 ID 从数据库读取任务记录，不存在时返回 None。"""
+    return db.get(Job, job_id)
+
+
+def claim_queued_job(db: Session, job_id: str) -> Job | None:
+    """Atomically move a queued job to running and return it when this worker won the claim."""
+    result = db.execute(
+        update(Job)
+        .where(Job.id == job_id, Job.status == JobStatus.queued.value)
+        .values(status=JobStatus.running.value, started_at=utc_now(), error_message=None)
+    )
+    if result.rowcount != 1:
+        db.rollback()
+        return None
+    db.commit()
     return db.get(Job, job_id)
 
 

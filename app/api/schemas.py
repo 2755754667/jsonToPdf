@@ -96,7 +96,7 @@ class JobCreateResponse(BaseModel):
 class JobResponse(BaseModel):
     id: str = Field(description="任务 ID。", examples=["c8de64b6-fa72-4f63-b92a-76e2eb0397e7"])
     template_name: str = Field(description="任务使用的模板名称。", examples=["resume"])
-    status: str = Field(description="任务状态：queued、running、succeeded 或 failed。", examples=["succeeded"])
+    status: str = Field(description="任务状态：queued、running、succeeded、failed 或 quota_exhausted。", examples=["succeeded"])
     output_path: str | None = Field(description="生成 PDF 的存储路径。任务未成功时可能为空。", examples=["storage/generated/c8de64b6-fa72-4f63-b92a-76e2eb0397e7.pdf"])
     error_message: str | None = Field(description="失败原因。任务未失败时为空。", examples=[None])
     retry_count: int = Field(description="重试次数，当前版本默认为 0。", examples=[0])
@@ -184,3 +184,46 @@ class BulkDeleteFilesResponse(BaseModel):
     matched_count: int = Field(description="匹配到的任务数量。", examples=[1])
     deleted_count: int = Field(description="实际删除的 PDF 文件数量。", examples=[0])
     items: list[DeleteFileResult] = Field(description="每个任务的删除或预览结果。")
+
+
+class ExportQuotaConfigureRequest(BaseModel):
+    total_count: int = Field(
+        ge=0,
+        description="重置后的全局 PDF 导出总次数。0 表示所有后续任务都会额度耗尽。",
+        examples=[10],
+    )
+
+
+class ExportQuotaResponse(BaseModel):
+    scope_type: str = Field(description="额度作用域类型。v0.92 固定为 global。", examples=["global"])
+    scope_key: str = Field(description="额度作用域键。v0.92 固定为 pdf_export。", examples=["pdf_export"])
+    limited: bool = Field(description="当前是否启用了额度限制。")
+    total_count: int | None = Field(description="总导出次数。未启用限制时为空。", examples=[10])
+    remaining_count: int | None = Field(description="剩余导出次数。未启用限制时为空。", examples=[7])
+    claimed_count: int | None = Field(description="已抢占导出次数。未启用限制时为空。", examples=[3])
+
+
+class FailurePenaltyItem(BaseModel):
+    client_key: str = Field(description="临时客户端标识。")
+    failure_count: int = Field(description="当前窗口内失败次数。")
+    window_started_at: datetime = Field(description="失败窗口开始时间。")
+    last_failure_at: datetime = Field(description="最近失败时间。")
+    blocked_until: datetime | None = Field(description="封禁结束时间，未封禁时为空。")
+    blocked: bool = Field(description="当前是否仍处于封禁期。")
+
+
+class FailurePenaltyListResponse(BaseModel):
+    items: list[FailurePenaltyItem] = Field(description="失败窗口列表。")
+    total: int = Field(description="失败窗口总数。")
+    blocked_count: int = Field(description="当前仍处于封禁期的客户端数量。")
+
+
+class FailurePenaltyDeleteResponse(BaseModel):
+    client_key: str = Field(description="被请求删除的客户端标识。")
+    deleted: bool = Field(description="是否实际删除了记录。")
+
+
+class ExperimentStatsResponse(BaseModel):
+    jobs: dict[str, int] = Field(description="按 job 状态聚合的任务数量。")
+    export_quota: ExportQuotaResponse = Field(description="全局导出额度状态。")
+    failure_penalties: dict[str, int] = Field(description="失败窗口与封禁数量。")

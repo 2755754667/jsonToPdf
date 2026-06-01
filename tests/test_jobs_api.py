@@ -8,7 +8,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.db.models import Base, Job, JobStatus, utc_now
+from app.db.models import Base, ClientFailurePenalty, ExportQuota, Job, JobStatus, utc_now
 from app.db.session import get_db
 from app.main import app
 
@@ -41,11 +41,14 @@ def client(db_session, monkeypatch):
         enqueued.append(job_id)
 
     app.dependency_overrides[get_db] = override_get_db
+    app.state.failure_session_factory = sessionmaker(bind=db_session.get_bind(), autoflush=False, expire_on_commit=False)
     monkeypatch.setattr("app.api.routes.enqueue_generate_pdf", fake_enqueue)
     with TestClient(app) as test_client:
         test_client.enqueued_jobs = enqueued
         yield test_client
     app.dependency_overrides.clear()
+    if hasattr(app.state, "failure_session_factory"):
+        delattr(app.state, "failure_session_factory")
 
 
 def test_health_returns_ok(client):
@@ -141,6 +144,32 @@ def test_create_job_rejects_unknown_template(client):
     assert response.json()["detail"] == "模板不存在"
 
 
+def test_repeated_failed_job_requests_block_client_temporarily(client, db_session):
+    """验证同一客户端短时间连续提交失败请求后会被临时封禁。"""
+    headers = {"X-Client-Key": "failure-window-user"}
+
+    responses = [
+        client.post("/jobs", json={"template_name": "unknown", "data": {}}, headers=headers)
+        for _ in range(5)
+    ]
+    blocked_response = client.post(
+        "/jobs",
+        json={
+            "template_name": "invoice",
+            "data": {"customer": "Alice", "items": [{"name": "Service A", "price": 100}]},
+        },
+        headers=headers,
+    )
+
+    penalty = db_session.get(ClientFailurePenalty, "client:failure-window-user")
+    assert [response.status_code for response in responses] == [400, 400, 400, 400, 400]
+    assert blocked_response.status_code == 429
+    assert blocked_response.json()["detail"] == "失败次数过多，请稍后再试"
+    assert client.enqueued_jobs == []
+    assert penalty.failure_count == 5
+    assert penalty.blocked_until is not None
+
+
 def test_get_job_returns_metadata(client, db_session):
     """验证查询已存在任务时会返回任务状态和创建时间等元数据。"""
     job = Job(template_name="invoice", input_data={"customer": "Alice"})
@@ -175,6 +204,27 @@ def test_download_unfinished_job_returns_409(client, db_session):
 
     assert response.status_code == 409
     assert response.json()["detail"] == "任务尚未完成"
+
+
+def test_quota_exhausted_job_is_readable_and_not_downloadable(client, db_session):
+    """验证导出额度耗尽的任务可查询, 但不能下载 PDF。"""
+    job = Job(
+        template_name="resume",
+        input_data={"profile": {"name": "Alice"}},
+        status=JobStatus.quota_exhausted.value,
+        error_message="PDF 导出额度已用尽",
+    )
+    db_session.add(job)
+    db_session.commit()
+
+    read_response = client.get(f"/jobs/{job.id}")
+    download_response = client.get(f"/jobs/{job.id}/download")
+
+    assert read_response.status_code == 200
+    assert read_response.json()["status"] == JobStatus.quota_exhausted.value
+    assert read_response.json()["error_message"] == "PDF 导出额度已用尽"
+    assert download_response.status_code == 409
+    assert download_response.json()["detail"] == "任务尚未完成"
 
 
 def test_download_missing_output_returns_500(client, db_session):
@@ -453,3 +503,100 @@ def test_admin_jobs_page_returns_management_html(client):
     assert "DocForge 任务管理" in response.text
     assert "file_state" in response.text
     assert "bulk-delete-files" in response.text
+
+
+def test_get_global_export_quota_reports_unlimited_by_default(client):
+    """验证未配置全局导出额度时, 管理接口报告不限量。"""
+    response = client.get("/admin/export-quota/global")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "scope_type": "global",
+        "scope_key": "pdf_export",
+        "limited": False,
+        "total_count": None,
+        "remaining_count": None,
+        "claimed_count": None,
+    }
+
+
+def test_put_global_export_quota_resets_counts(client, db_session):
+    """验证管理接口可以设置并重置全局导出额度。"""
+    create_response = client.put("/admin/export-quota/global", json={"total_count": 2})
+    reset_response = client.put("/admin/export-quota/global", json={"total_count": 5})
+
+    quota = db_session.query(ExportQuota).one()
+    assert create_response.status_code == 200
+    assert create_response.json()["total_count"] == 2
+    assert create_response.json()["remaining_count"] == 2
+    assert create_response.json()["claimed_count"] == 0
+    assert reset_response.status_code == 200
+    assert reset_response.json() == {
+        "scope_type": "global",
+        "scope_key": "pdf_export",
+        "limited": True,
+        "total_count": 5,
+        "remaining_count": 5,
+        "claimed_count": 0,
+    }
+    assert quota.total_count == 5
+    assert quota.remaining_count == 5
+    assert quota.claimed_count == 0
+
+
+def test_admin_failure_penalties_can_be_listed_and_deleted(client, db_session):
+    """验证管理接口可以查看和清除失败封禁窗口。"""
+    penalty = ClientFailurePenalty(
+        client_key="client:blocked-user",
+        failure_count=5,
+        window_started_at=utc_now(),
+        last_failure_at=utc_now(),
+        blocked_until=utc_now() + timedelta(minutes=5),
+    )
+    db_session.add(penalty)
+    db_session.commit()
+
+    list_response = client.get("/admin/failure-penalties")
+    delete_response = client.delete("/admin/failure-penalties/client%3Ablocked-user")
+    list_after_delete = client.get("/admin/failure-penalties")
+
+    assert list_response.status_code == 200
+    assert list_response.json()["total"] == 1
+    assert list_response.json()["items"][0]["client_key"] == "client:blocked-user"
+    assert list_response.json()["items"][0]["blocked"] is True
+    assert delete_response.status_code == 200
+    assert delete_response.json() == {"client_key": "client:blocked-user", "deleted": True}
+    assert db_session.get(ClientFailurePenalty, "client:blocked-user") is None
+    assert list_after_delete.json()["total"] == 0
+
+
+def test_admin_experiment_stats_reports_jobs_quota_and_failure_penalties(client, db_session):
+    """验证实验统计接口返回任务状态、额度和封禁概览。"""
+    db_session.add_all(
+        [
+            Job(template_name="invoice", input_data={}, status=JobStatus.succeeded.value),
+            Job(template_name="invoice", input_data={}, status=JobStatus.failed.value),
+            Job(template_name="invoice", input_data={}, status=JobStatus.quota_exhausted.value),
+            ExportQuota(scope_type="global", scope_key="pdf_export", total_count=5, remaining_count=2, claimed_count=3),
+            ClientFailurePenalty(
+                client_key="client:blocked-user",
+                failure_count=5,
+                window_started_at=utc_now(),
+                last_failure_at=utc_now(),
+                blocked_until=utc_now() + timedelta(minutes=5),
+            ),
+        ]
+    )
+    db_session.commit()
+
+    response = client.get("/admin/experiment-stats")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["jobs"]["succeeded"] == 1
+    assert body["jobs"]["failed"] == 1
+    assert body["jobs"]["quota_exhausted"] == 1
+    assert body["export_quota"]["limited"] is True
+    assert body["export_quota"]["remaining_count"] == 2
+    assert body["failure_penalties"]["total"] == 1
+    assert body["failure_penalties"]["blocked"] == 1

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -7,6 +7,7 @@ from app.api.schemas import JobCreateResponse
 from app.core.paths import resolve_project_path
 from app.db.session import get_db
 from app.services.design_schema import DESIGN_TEMPLATE_NAME, DesignValidationError, validate_design
+from app.services.failure_penalties import resolve_client_key
 from app.services.jobs import create_job as persist_job
 from app.workers.tasks import enqueue_generate_pdf
 
@@ -36,14 +37,14 @@ def validate_designer_payload(payload: DesignRenderRequest):
     status_code=status.HTTP_202_ACCEPTED,
     response_model=JobCreateResponse,
 )
-def create_designer_job(payload: DesignRenderRequest, db: Session = Depends(get_db)):
+def create_designer_job(payload: DesignRenderRequest, request: Request, db: Session = Depends(get_db)):
     """Persist a dynamic design job and enqueue it for PDF generation."""
     try:
         validate_design(payload.design)
     except DesignValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors) from exc
 
-    job = persist_job(db, DESIGN_TEMPLATE_NAME, {"design": payload.design, "data": payload.data})
+    job = persist_job(db, DESIGN_TEMPLATE_NAME, {"design": payload.design, "data": payload.data}, client_key=resolve_client_key(request))
     enqueue_generate_pdf(job.id)
     return job
 

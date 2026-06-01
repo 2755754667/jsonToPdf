@@ -8,6 +8,9 @@ from app.db.session import SessionLocal
 from app.services.design_renderer import render_design_to_html
 from app.services.design_schema import DESIGN_TEMPLATE_NAME
 from app.services.experiment import split_experiment_options
+from app.services.export_quotas import QUOTA_EXHAUSTED_MESSAGE, claim_global_export_quota, release_global_export_quota
+from app.services.failure_penalties import clear_client_failures, record_client_failure
+from app.services.jobs import claim_queued_job
 from app.services.pdf import generate_pdf
 from app.services.renderer import render_template_to_html
 from app.workers.celery_app import celery_app
@@ -63,12 +66,22 @@ def generate_pdf_task(job_id: str):
         if job.status != JobStatus.queued.value:
             return {"job_id": job_id, "status": job.status, "skipped": True}
 
-        job.status = JobStatus.running.value
-        job.started_at = utc_now()
-        job.error_message = None
-        db.commit()
+        job = claim_queued_job(db, job_id)
+        if job is None:
+            current_job = db.get(Job, job_id)
+            current_status = current_job.status if current_job is not None else "missing"
+            return {"job_id": job_id, "status": current_status, "skipped": True}
 
+        quota_claimed = False
         try:
+            if not claim_global_export_quota(db):
+                job.status = JobStatus.quota_exhausted.value
+                job.error_message = QUOTA_EXHAUSTED_MESSAGE
+                job.finished_at = utc_now()
+                db.commit()
+                return {"job_id": job_id, "status": JobStatus.quota_exhausted.value}
+            quota_claimed = True
+
             template_data, experiment_options = split_experiment_options(job.input_data)
             _apply_experiment_delay(experiment_options)
             _raise_for_experiment_failure(experiment_options, "before_render")
@@ -82,17 +95,21 @@ def generate_pdf_task(job_id: str):
             if "temp_path" in locals() and temp_path.exists():
                 temp_path.unlink()
             db.rollback()
+            if quota_claimed:
+                release_global_export_quota(db)
             job = db.get(Job, job_id)
             job.status = JobStatus.failed.value
             job.error_message = str(exc)
             job.finished_at = utc_now()
             db.commit()
+            record_client_failure(db, job.client_key)
             raise
 
         job.status = JobStatus.succeeded.value
         job.output_path = stored_generated_pdf_path(output_path)
         job.finished_at = utc_now()
         db.commit()
+        clear_client_failures(db, job.client_key)
         return {"job_id": job_id, "status": JobStatus.succeeded.value}
     finally:
         db.close()

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Path as PathParam, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path as PathParam, Query, Request, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,7 @@ from app.services.jobs import delete_job_output_file
 from app.services.jobs import delete_job_output_files
 from app.services.jobs import get_job
 from app.services.jobs import list_jobs
+from app.services.failure_penalties import resolve_client_key
 from app.services.templates import TemplateNotFoundError, validate_template_name
 from app.workers.tasks import enqueue_generate_pdf
 
@@ -57,7 +58,7 @@ router = APIRouter(tags=["jobs"])
         },
     },
 )
-def create_job(payload: JobCreateRequest, db: Session = Depends(get_db)):
+def create_job(payload: JobCreateRequest, request: Request, db: Session = Depends(get_db)):
     """创建异步 PDF 转换任务，并把任务编号投递给 Celery worker。"""
     try:
         validate_template_name(payload.template_name)
@@ -65,7 +66,7 @@ def create_job(payload: JobCreateRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="模板不存在") from exc
 
     experiment_options = payload.options.model_dump() if payload.options is not None else None
-    job = persist_job(db, payload.template_name, payload.data, experiment_options)
+    job = persist_job(db, payload.template_name, payload.data, experiment_options, resolve_client_key(request))
     enqueue_generate_pdf(job.id)
     return job
 

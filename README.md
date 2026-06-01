@@ -95,6 +95,99 @@ sample_json_large/  超大重复数据样例
 
 如果 worker 数量大于 JSON 文件数量，队列通常不会堆积。压测时要让“提交任务数”明显大于“worker 数量 × 单 worker concurrency”，例如 4 个 worker 时可以先用 `--repeat 50` 或 `--repeat 100`。
 
+### v0.92 全局导出额度实验
+
+可以在压测前设置全局 PDF 导出次数。未设置额度时默认不限量；设置后，worker 会在渲染 PDF 前抢占一次额度，额度耗尽的任务会进入 `quota_exhausted`，不会生成 PDF 文件。
+
+查看当前额度：
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/admin/export-quota/global
+```
+
+重置全局额度为 5 次：
+
+```powershell
+Invoke-RestMethod -Method Put `
+  -Uri http://127.0.0.1:8000/admin/export-quota/global `
+  -ContentType "application/json" `
+  -Body '{"total_count":5}'
+```
+
+随后提交明显超过额度的任务，例如：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\submit_samples.py .\sample_json_large `
+  --pattern resume-large-120-projects.json `
+  --repeat 20 `
+  --wait `
+  --timeout-seconds 300
+```
+
+预期结果是 `succeeded` 数量不超过额度，其余超额任务最终为 `quota_exhausted`，且不会长期停留在 `queued` 或 `running`。
+
+额度采用“预占 + 确认”语义：worker 开始导出前预占额度，PDF 成功后确认消耗，PDF 生成失败会释放额度；`quota_exhausted` 表示库存不足，不计入失败封禁。
+
+### 失败次数封禁实验
+
+导出额度只控制成功 PDF 数量。错误 JSON、未知模板、设计校验失败或 worker 渲染失败会进入独立失败窗口，不会扣成功导出额度。
+
+默认规则：
+
+```text
+同一客户端 10 分钟内失败 5 次
+-> 临时封禁 5 分钟
+```
+
+客户端识别优先使用 `X-Client-Key`，没有时使用请求 IP。压测时可以显式传入：
+
+```powershell
+Invoke-RestMethod -Method Post `
+  -Uri http://127.0.0.1:8000/jobs `
+  -Headers @{"X-Client-Key"="bad-json-user"} `
+  -ContentType "application/json" `
+  -Body '{"template_name":"unknown","data":{}}'
+```
+
+触发封禁后，继续调用 `POST /jobs` 或 `POST /designer/jobs` 会返回：
+
+```json
+{"detail":"失败次数过多，请稍后再试"}
+```
+
+查看失败窗口：
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/admin/failure-penalties
+```
+
+清除某个客户端失败窗口：
+
+```powershell
+Invoke-RestMethod -Method Delete `
+  -Uri "http://127.0.0.1:8000/admin/failure-penalties/client%3Abad-json-user"
+```
+
+查看额度实验汇总：
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/admin/experiment-stats
+```
+
+批量提交时可以用 `--client-key` 模拟同一用户，并用 `--summary` 输出汇总：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\submit_samples.py .\sample_json_large `
+  --pattern resume-large-120-projects.json `
+  --repeat 20 `
+  --wait `
+  --client-key load-user-1 `
+  --summary `
+  --timeout-seconds 300
+```
+
+`--wait` 会把 `succeeded`、`failed`、`quota_exhausted` 都视为终态。
+
 提交坏数据并查看错误归类：
 
 ```powershell
@@ -111,7 +204,7 @@ sample_json_large/  超大重复数据样例
 
 ```text
 submitted      已成功创建任务，未等待完成
-completed      已等待到 succeeded 或 failed
+completed      已等待到 succeeded、failed 或 quota_exhausted
 parse_error    本地 JSON 文件读取或解析失败
 api_error      API 返回 400 / 422 等错误
 network_error  API 服务不可用或网络错误
@@ -141,6 +234,13 @@ docker compose up -d --build postgres redis api flower
 
 ```powershell
 docker compose run --rm api alembic upgrade head
+```
+
+如果已经有容器在运行，拉取或修改代码后可以一条命令迁移数据库并重启 API/worker：
+
+```powershell
+docker compose run --rm api alembic upgrade head
+docker compose restart api worker
 ```
 
 3. 启动 1 个 worker：
@@ -395,15 +495,19 @@ python -m pytest
 - `/health`、创建任务、查询任务、下载错误分支
 - 模板白名单与 HTML 渲染
 - worker 状态流转、成功落盘、失败记录
+- v0.92 全局导出额度、`quota_exhausted`、失败封禁和批量提交脚本汇总
 
 ## 任务状态
 
 ```text
 queued -> running -> succeeded
 queued -> running -> failed
+queued -> running -> quota_exhausted
 ```
 
-API 只负责创建任务与查询结果，不直接生成 PDF。worker 执行前会检查任务仍为 `queued`，避免重复投递时重复处理已运行或已完成的任务。
+API 只负责创建任务与查询结果，不直接生成 PDF。worker 执行前会通过数据库原子更新抢占 `queued -> running`，避免重复投递时多个 worker 同时处理同一个任务。
+
+当配置了全局导出额度时，worker 会在渲染 PDF 前预占额度：抢到额度才生成 PDF，额度不足则标记为 `quota_exhausted`，不会写入 `output_path`，下载接口会按未成功任务返回 409。PDF 生成失败会释放已预占额度，并进入独立失败窗口；`quota_exhausted` 不计入失败封禁。
 
 ## 目录结构
 
@@ -412,7 +516,7 @@ app/
   api/        请求响应 schema 与路由
   core/       配置与路径工具
   db/         SQLAlchemy session 与模型
-  services/   job、模板渲染、PDF 生成服务
+  services/   job、模板渲染、PDF、额度和失败风控服务
   workers/    Celery app 与任务入口
 templates/   Jinja2 示例模板
 storage/     生成的 PDF

@@ -1,4 +1,5 @@
 import argparse
+from collections import Counter
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +18,8 @@ class SubmitOptions:
     wait: bool = False
     poll_interval: float = 1
     timeout_seconds: float = 120
+    client_key: str | None = None
+    summary: bool = False
 
 
 @dataclass
@@ -42,14 +45,24 @@ def load_json_file(path: Path) -> dict[str, Any]:
     return payload
 
 
-def post_json(api_url: str, endpoint: str, payload: dict[str, Any], http_client, timeout_seconds: float) -> dict[str, Any]:
+def post_json(
+    api_url: str,
+    endpoint: str,
+    payload: dict[str, Any],
+    http_client,
+    timeout_seconds: float,
+    client_key: str | None = None,
+) -> dict[str, Any]:
     """向指定 API endpoint 提交 JSON, 并返回解析后的 JSON 响应。"""
     url = f"{api_url.rstrip('/')}{endpoint}"
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    headers = {"Content-Type": "application/json; charset=utf-8"}
+    if client_key:
+        headers["X-Client-Key"] = client_key
     request = Request(
         url,
         data=body,
-        headers={"Content-Type": "application/json; charset=utf-8"},
+        headers=headers,
         method="POST",
     )
     with http_client.urlopen(request, timeout=timeout_seconds) as response:
@@ -70,7 +83,7 @@ def wait_for_job(api_url: str, job_id: str, options: SubmitOptions, http_client)
     while time.monotonic() <= deadline:
         job = get_json(api_url, f"/jobs/{job_id}", http_client, options.timeout_seconds)
         status = job.get("status")
-        if status in {"succeeded", "failed"}:
+        if status in {"succeeded", "failed", "quota_exhausted"}:
             message = job.get("error_message") or status
             return SubmitResult(file="", stage="completed", message=message, job_id=job_id, status=status)
         time.sleep(options.poll_interval)
@@ -85,9 +98,9 @@ def submit_file(path: Path, options: SubmitOptions, http_client) -> SubmitResult
         return SubmitResult(file=str(path), stage="parse_error", message=str(exc))
 
     try:
-        created = post_json(options.api_url, "/jobs", payload, http_client, options.timeout_seconds)
+        created = post_json(options.api_url, "/jobs", payload, http_client, options.timeout_seconds, options.client_key)
     except HTTPError as exc:
-        return SubmitResult(file=str(path), stage="api_error", message=f"HTTP {exc.code}: {exc.reason}")
+        return SubmitResult(file=str(path), stage="api_error", message=_http_error_message(exc), status=str(exc.code))
     except URLError as exc:
         return SubmitResult(file=str(path), stage="network_error", message=str(exc.reason))
 
@@ -133,6 +146,39 @@ def print_results(results: list[SubmitResult]) -> None:
         )
 
 
+def summarize_results(results: list[SubmitResult]) -> dict[str, Any]:
+    """汇总批量提交结果, 便于观察 quota_exhausted、429 等压测信号。"""
+    stages = Counter(result.stage for result in results)
+    statuses = Counter(result.status for result in results if result.status)
+    return {
+        "total": len(results),
+        "stages": dict(sorted(stages.items())),
+        "statuses": dict(sorted(statuses.items())),
+    }
+
+
+def print_summary(results: list[SubmitResult]) -> None:
+    """打印一行汇总 JSON。"""
+    print(json.dumps({"summary": summarize_results(results)}, ensure_ascii=False))
+
+
+def _http_error_message(exc: HTTPError) -> str:
+    """从 HTTPError 中尽量提取 API 响应体, 方便定位 429/422 等错误。"""
+    detail = ""
+    try:
+        raw_body = exc.read()
+    except Exception:
+        raw_body = b""
+    if raw_body:
+        try:
+            body = json.loads(raw_body.decode("utf-8"))
+            if isinstance(body, dict) and body.get("detail") is not None:
+                detail = f": {body['detail']}"
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            detail = f": {raw_body.decode('utf-8', errors='replace')}"
+    return f"HTTP {exc.code}: {exc.reason}{detail}"
+
+
 def parse_args() -> SubmitOptions:
     """解析命令行参数并转换为提交选项。"""
     parser = argparse.ArgumentParser(description="批量提交 DocForge JSON 样例文件。")
@@ -143,6 +189,8 @@ def parse_args() -> SubmitOptions:
     parser.add_argument("--wait", action="store_true", help="提交后轮询任务直到 succeeded、failed 或超时。")
     parser.add_argument("--poll-interval", type=float, default=1, help="轮询间隔秒数。")
     parser.add_argument("--timeout-seconds", type=float, default=120, help="单个请求和等待任务的超时时间。")
+    parser.add_argument("--client-key", default=None, help="为每次提交附加 X-Client-Key, 用于模拟同一用户。")
+    parser.add_argument("--summary", action="store_true", help="在逐行结果后额外输出一行汇总 JSON。")
     args = parser.parse_args()
     return SubmitOptions(
         directory=args.directory,
@@ -152,12 +200,18 @@ def parse_args() -> SubmitOptions:
         wait=args.wait,
         poll_interval=args.poll_interval,
         timeout_seconds=args.timeout_seconds,
+        client_key=args.client_key,
+        summary=args.summary,
     )
 
 
 def main() -> None:
     """命令行入口：批量提交目录内的 JSON 文件并打印结果。"""
-    print_results(submit_directory(parse_args()))
+    options = parse_args()
+    results = submit_directory(options)
+    print_results(results)
+    if options.summary:
+        print_summary(results)
 
 
 if __name__ == "__main__":

@@ -345,12 +345,13 @@ docs: 完善启动说明和学习笔记
 
 ## 6. 后续扩展路线
 
-第二版可以加入：
+v0.93 可以加入：
 
 - `idempotency_key` 防止重复提交
 - 批量任务
 - 用户表与用户级任务隔离
 - 每个用户的并发任务上限
+- 模板持久化和模板级共享导出额度
 - 任务取消
 - Celery retry 策略
 - 失败任务重新入队
@@ -407,3 +408,16 @@ Kubernetes
 - 已增加 `sample_json_bad/` 坏数据样例和 `sample_json_large/` 超大重复数据样例，用于观察参数错误、失败任务、队列堆积和并发吞吐。
 - 已增加 `scripts/submit_samples.py` 批量提交入口，统一处理本地 JSON 解析错误、API 错误、网络错误和任务轮询超时。
 - `scripts/submit_samples.py` 已支持 `--repeat`，可重复提交匹配文件以制造队列堆积。
+
+截至 2026-06-01，v0.92 已补充全局导出额度与失败风控实验：
+
+- 已增加 `export_quotas` 表和 `ExportQuota` 模型，用于记录全局 PDF 导出额度。
+- 已增加 `quota_exhausted` 任务状态。额度不足时，worker 会正常结束任务，不生成 PDF，也不触发 Celery 重试。
+- 已增加 `GET /admin/export-quota/global` 和 `PUT /admin/export-quota/global`，用于查看和重置全局导出额度。
+- worker 已改为通过数据库原子更新抢占 `queued -> running`，重复投递或多个 worker 竞争同一 job 时，只有抢占成功者继续处理。
+- 全局额度采用“预占 + 确认”语义：成功生成 PDF 才最终消耗额度，PDF 生成失败会释放已预占额度。
+- 已增加 `client_failure_penalties` 表和 `Job.client_key`，用于记录临时客户端失败窗口。
+- 已增加失败封禁中间件：`POST /jobs` 和 `POST /designer/jobs` 在同一客户端 10 分钟内失败 5 次后，会临时返回 429，封禁 5 分钟。
+- 已增加 `GET /admin/failure-penalties`、`DELETE /admin/failure-penalties/{client_key}` 和 `GET /admin/experiment-stats` 观测接口。
+- `scripts/submit_samples.py` 已支持 `--client-key`、`--summary`，并把 `quota_exhausted` 视为等待模式的终态。
+- 已补充相关 API、worker 和脚本测试；当前验证结果为 `pytest -q` 通过 66 个测试。

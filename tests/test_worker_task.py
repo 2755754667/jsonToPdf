@@ -5,7 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.db.models import Base, Job, JobStatus
+from app.db.models import Base, ClientFailurePenalty, ExportQuota, Job, JobStatus
 from app.services.design_schema import DESIGN_TEMPLATE_NAME
 from app.workers.tasks import generate_pdf_task
 
@@ -53,6 +53,81 @@ def test_generate_pdf_task_marks_job_succeeded_and_writes_output(
         assert refreshed.finished_at is not None
         assert refreshed.error_message is None
         assert Path(refreshed.output_path).exists()
+
+
+def test_generate_pdf_task_without_quota_record_keeps_existing_unlimited_behavior(
+    session_factory,
+    tmp_path,
+    monkeypatch,
+):
+    """验证未配置导出额度时, worker 仍按旧行为生成 PDF。"""
+    with session_factory() as session:
+        job = Job(template_name="invoice", input_data={"customer": "Alice"})
+        session.add(job)
+        session.commit()
+    job_id = job.id
+
+    def fake_generate_pdf(html: str, output_path: Path):
+        output_path.write_bytes(b"%PDF-1.4\nfake pdf\n")
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+    monkeypatch.setattr("app.workers.tasks.generate_pdf", fake_generate_pdf)
+    monkeypatch.setattr("app.workers.tasks.generated_pdf_path", lambda value: tmp_path / f"{value}.pdf")
+
+    result = generate_pdf_task(job_id)
+
+    with session_factory() as session:
+        refreshed = session.get(Job, job_id)
+        assert result == {"job_id": job_id, "status": JobStatus.succeeded.value}
+        assert refreshed.status == JobStatus.succeeded.value
+        assert Path(refreshed.output_path).exists()
+
+
+def test_generate_pdf_task_marks_extra_jobs_quota_exhausted(
+    session_factory,
+    tmp_path,
+    monkeypatch,
+):
+    """验证多个任务竞争单次导出额度时, 只有一个任务生成 PDF。"""
+    with session_factory() as session:
+        quota = ExportQuota(
+            scope_type="global",
+            scope_key="pdf_export",
+            total_count=1,
+            remaining_count=1,
+        )
+        first = Job(template_name="invoice", input_data={"customer": "Alice"})
+        second = Job(template_name="invoice", input_data={"customer": "Bob"})
+        session.add_all([quota, first, second])
+        session.commit()
+        first_id = first.id
+        second_id = second.id
+
+    def fake_generate_pdf(html: str, output_path: Path):
+        output_path.write_bytes(b"%PDF-1.4\nfake pdf\n")
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+    monkeypatch.setattr("app.workers.tasks.generate_pdf", fake_generate_pdf)
+    monkeypatch.setattr("app.workers.tasks.generated_pdf_path", lambda value: tmp_path / f"{value}.pdf")
+
+    first_result = generate_pdf_task(first_id)
+    second_result = generate_pdf_task(second_id)
+
+    with session_factory() as session:
+        refreshed_quota = session.query(ExportQuota).one()
+        refreshed_first = session.get(Job, first_id)
+        refreshed_second = session.get(Job, second_id)
+
+        assert first_result == {"job_id": first_id, "status": JobStatus.succeeded.value}
+        assert second_result == {"job_id": second_id, "status": JobStatus.quota_exhausted.value}
+        assert refreshed_first.status == JobStatus.succeeded.value
+        assert refreshed_first.output_path is not None
+        assert refreshed_second.status == JobStatus.quota_exhausted.value
+        assert refreshed_second.output_path is None
+        assert refreshed_second.finished_at is not None
+        assert refreshed_second.error_message == "PDF 导出额度已用尽"
+        assert refreshed_quota.remaining_count == 0
+        assert refreshed_quota.claimed_count == 1
 
 
 def test_generate_pdf_task_renders_dynamic_design(session_factory, tmp_path, monkeypatch):
@@ -176,6 +251,32 @@ def test_generate_pdf_task_supports_forced_experiment_failure(session_factory, m
         assert called is False
 
 
+def test_generate_pdf_task_records_client_failure_on_worker_error(session_factory, monkeypatch):
+    """验证 worker 阶段失败会计入对应客户端失败次数。"""
+    with session_factory() as session:
+        job = Job(
+            template_name="invoice",
+            input_data={
+                "customer": "Alice",
+                "__experiment_options": {"delay_seconds": 0, "fail_mode": "before_render"},
+            },
+            client_key="client:worker-failure-user",
+        )
+        session.add(job)
+        session.commit()
+    job_id = job.id
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+
+    with pytest.raises(RuntimeError, match="实验模式强制失败"):
+        generate_pdf_task(job_id)
+
+    with session_factory() as session:
+        penalty = session.get(ClientFailurePenalty, "client:worker-failure-user")
+        assert penalty.failure_count == 1
+        assert penalty.blocked_until is None
+
+
 def test_generate_pdf_task_records_failure(session_factory, monkeypatch):
     """验证 PDF 生成异常时 worker 会记录 failed 状态和错误信息。"""
     with session_factory() as session:
@@ -199,6 +300,37 @@ def test_generate_pdf_task_records_failure(session_factory, monkeypatch):
         assert refreshed.status == JobStatus.failed.value
         assert "browser crashed" in refreshed.error_message
         assert refreshed.finished_at is not None
+
+
+def test_generate_pdf_task_releases_claimed_quota_on_failure(session_factory, monkeypatch):
+    """验证 PDF 生成失败会释放已预占的全局导出额度。"""
+    with session_factory() as session:
+        quota = ExportQuota(
+            scope_type="global",
+            scope_key="pdf_export",
+            total_count=1,
+            remaining_count=1,
+        )
+        job = Job(template_name="invoice", input_data={"customer": "Alice"})
+        session.add_all([quota, job])
+        session.commit()
+    job_id = job.id
+
+    def broken_generate_pdf(html: str, output_path: Path):
+        raise RuntimeError("browser crashed")
+
+    monkeypatch.setattr("app.workers.tasks.SessionLocal", session_factory)
+    monkeypatch.setattr("app.workers.tasks.generate_pdf", broken_generate_pdf)
+
+    with pytest.raises(RuntimeError, match="browser crashed"):
+        generate_pdf_task(job_id)
+
+    with session_factory() as session:
+        refreshed_quota = session.query(ExportQuota).one()
+        refreshed_job = session.get(Job, job_id)
+        assert refreshed_job.status == JobStatus.failed.value
+        assert refreshed_quota.remaining_count == 1
+        assert refreshed_quota.claimed_count == 0
 
 
 def test_generate_pdf_task_skips_non_queued_job(session_factory, monkeypatch):
